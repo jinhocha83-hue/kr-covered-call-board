@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+국내 주식형 커버드콜 ETF 9종목 보드 — 데이터 수집기 (신규 리포지토리용)
+
+수집 경로: m.stock.naver.com API (네이버 금융 구 엔드포인트 finance.naver.com 은
+410/404 로 사망해 교체함, 2026-12-18 실응답 확인).
+- 현재가: GET m.stock.naver.com/api/stock/{code}/basic
+- 시가총액·총보수·연분배율(TTM)·현물비중: GET .../api/stock/{code}/etfAnalysis
+- 기간별 가격수익률(분배 제외)·KOSPI 200: GET api.stock.naver.com/chart/domestic/
+  {item|index}/{code}?periodType=weekCandle (일봉은 약 110거래일만 제공돼 주봉 사용)
+- 분배 이력·구성종목(PDF): to-plus.co.kr(한국투자신탁운용 투자플러스 TO+)
+  상품 페이지 SSR 데이터. 최근 3개월 분배 이력, 콜옵션 매도 포지션
+  (종목명·행사가·프리미엄 비중), 자산구성, 순자산 총액을 가져온다.
+- 못 가져오는 항목: 콜옵션 매도 계약수. to-plus 구성종목은 종목명과
+  비중(%)만 주고 수량·계약수가 없어 명목 매도비중
+  (계약수 x 승수 x 기초가격 / 순자산)을 계산할 수 없다. 추정하지 않고
+  None + 계산 근거 필드(notional_basis)에 부족한 항목을 남긴다.
+
+원칙
+- 수집 실패 시 기존 data/latest.json 값을 보존하고 stale 로 표시한다.
+  실패 종목을 추정값으로 채우지 않는다.
+- 전 종목 실패면 종료 코드 1, 부분 실패는 0 (워크플로우에서 경고 처리).
+- 확인 불가한 값은 0 이 아니라 None(null) 으로 두고 화면에 '-' 로 표시한다.
+- 개별주식 콜옵션 명목금액은 승수 가정에 의존한다. 아래
+  SINGLE_STOCK_OPTION_MULTIPLIER 주석 참조. 가정이 확인되지 않은 종목은
+  notional_ratio_uncertain=True 로 표시해 화면에서 단정하지 않는다.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+
+KST = timezone(timedelta(hours=9))
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+        "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+    ),
+    "Referer": "https://m.stock.naver.com/",
+}
+
+# 종목코드 9개 — 상장 여부는 README의 '확인 필요' 항목 참조.
+# benchmark: 기초지수. KOSPI200 이 아닌 종목의 Alpha 는 '참고 비교'다.
+MASTER = [
+    {"ticker": "498400", "toplus_code": "K55105EG3659", "name": "KODEX 200타겟위클리커버드콜", "issuer": "삼성",
+     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "KOSPI200"},
+    {"ticker": "472150", "toplus_code": "K55301DY9046", "name": "TIGER 배당커버드콜액티브", "issuer": "미래에셋",
+     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "배당지수(참고)"},
+    {"ticker": "0219E0", "toplus_code": "K55105EX2080", "name": "KODEX 200커버드콜액티브", "issuer": "삼성",
+     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "KOSPI200"},
+    {"ticker": "498410", "toplus_code": "K55105EF7263", "name": "KODEX 금융고배당TOP10타겟위클리커버드콜", "issuer": "삼성",
+     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "금융고배당(참고)"},
+    {"ticker": "475720", "toplus_code": "K55223E88442", "name": "RISE 200위클리커버드콜", "issuer": "KB",
+     "strategy": "고정위클리", "target_desc": "100% 내외 고정", "benchmark": "KOSPI200"},
+    {"ticker": "0177R0", "toplus_code": "K55301ES2840", "name": "TIGER 반도체TOP10커버드콜액티브", "issuer": "미래에셋",
+     "strategy": "액티브", "target_desc": "섹터 액티브", "benchmark": "반도체TOP10(참고)"},
+    {"ticker": "0094M0", "toplus_code": "K55223EM9762", "name": "RISE 코리아밸류업위클리고정커버드콜", "issuer": "KB",
+     "strategy": "고정위클리", "target_desc": "100% 내외 고정", "benchmark": "코리아밸류업(참고)"},
+    {"ticker": "0167B0", "toplus_code": "K55210ES7153", "name": "SOL 200타겟위클리커버드콜", "issuer": "신한",
+     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "KOSPI200"},
+    {"ticker": "0262B0", "toplus_code": "K55301EY0648", "name": "TIGER 200커버드콜액티브", "issuer": "미래에셋",
+     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "KOSPI200"},
+]
+
+# 옵션 승수 가정 (확인 필요)
+# - KOSPI200 옵션: 계약당 250,000원 × 지수 (표준 규격)
+# - 미니 KOSPI200 옵션: 계약당 50,000원 × 지수
+# - 개별주식 옵션: 승수는 종목·시장별로 다르다. 여기서는 10주로 가정하지만
+#   이는 확인되지 않은 가정이며, 개별주식 콜이 포함된 종목은
+#   notional_ratio_uncertain=True 로 표시한다. 실제 승수는 KRX 상품 규격으로
+#   확인한 뒤 이 상수를 종목별로 교체해야 한다.
+KOSPI200_MULTIPLIER = 250_000
+MINI_KOSPI200_MULTIPLIER = 50_000
+SINGLE_STOCK_OPTION_MULTIPLIER = 10  # 가정값, 확인 필요
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(ROOT, "data")
+LATEST_PATH = os.path.join(DATA_DIR, "latest.json")
+HISTORY_PATH = os.path.join(DATA_DIR, "history.json")
+
+
+# ---------------------------------------------------------------- 순수 함수
+def calc_period_returns(price_rows, div_rows, bm_rows):
+    """기간별 TR 근사 수익률과 BM 수익률, Alpha.
+
+    price_rows/bm_rows: [{"date": datetime, "close": float}] 오름차순
+    div_rows: [{"date": datetime, "div": float}]
+    데이터가 부족한 기간은 None 으로 둔다 (추정으로 채우지 않음).
+    """
+    periods = ["1M", "3M", "6M", "12M", "YTD"]
+    empty = {p: {"etf": None, "bm": None, "alpha": None} for p in periods}
+    if not price_rows or not bm_rows:
+        return empty
+    latest_dt = price_rows[-1]["date"]
+    latest_p = price_rows[-1]["close"]
+    bm_upto = [r for r in bm_rows if r["date"] <= latest_dt]
+    if not bm_upto:
+        return empty
+    latest_bm = bm_upto[-1]["close"]
+    targets = {
+        "1M": latest_dt - timedelta(days=30),
+        "3M": latest_dt - timedelta(days=91),
+        "6M": latest_dt - timedelta(days=182),
+        "12M": latest_dt - timedelta(days=365),
+        "YTD": datetime(latest_dt.year - 1, 12, 31),
+    }
+    out = {}
+    for label, target in targets.items():
+        past_p = [r for r in price_rows if r["date"] <= target]
+        past_bm = [r for r in bm_rows if r["date"] <= target]
+        if not past_p or not past_bm or past_p[-1]["close"] == 0 or past_bm[-1]["close"] == 0:
+            out[label] = {"etf": None, "bm": None, "alpha": None}
+            continue
+        base_dt, base_p = past_p[-1]["date"], past_p[-1]["close"]
+        base_bm = past_bm[-1]["close"]
+        period_div = sum(d["div"] for d in div_rows if base_dt < d["date"] <= latest_dt)
+        etf_ret = round(((latest_p + period_div - base_p) / base_p) * 100, 2)
+        bm_ret = round(((latest_bm - base_bm) / base_bm) * 100, 2)
+        out[label] = {"etf": etf_ret, "bm": bm_ret, "alpha": round(etf_ret - bm_ret, 2)}
+    return out
+
+
+def update_history(history, today_str, ratios_by_ticker, names_by_ticker, keep=90):
+    """history dict 기반 재구성으로 날짜-비율 정렬을 항상 유지한다.
+
+    입력/출력 형식: {"dates": [...], "series": {ticker: {"name": str, "ratios": [...]}}}
+    내부에서는 {ticker: {date: ratio}} 로 변환해 절단 후 다시 배열로 만든다.
+    """
+    by_ticker = {}
+    dates = list(history.get("dates", []))
+    for ticker, series in (history.get("series") or {}).items():
+        ratios = series.get("ratios", [])
+        by_ticker[ticker] = {
+            d: ratios[i] for i, d in enumerate(dates) if i < len(ratios)
+        }
+    for ticker, ratio in ratios_by_ticker.items():
+        by_ticker.setdefault(ticker, {})[today_str] = ratio
+    all_dates = sorted({d for m in by_ticker.values() for d in m})[-keep:]
+    series_out = {}
+    for ticker, date_map in by_ticker.items():
+        series_out[ticker] = {
+            "name": names_by_ticker.get(ticker, ticker),
+            "ratios": [date_map.get(d) for d in all_dates],
+        }
+    return {"dates": all_dates, "series": series_out}
+
+
+def option_notional(name, qty, kospi200_val, stock_price_map):
+    """콜옵션 1행의 명목금액과 불확실 여부. qty는 음수(매도) 전제."""
+    abs_q = abs(qty)
+    upper = name.upper()
+    if "미니" in name or "MINI" in upper:
+        return abs_q * MINI_KOSPI200_MULTIPLIER * kospi200_val, False
+    if "코스피200" in name or "KOSPI200" in upper or "200" in name:
+        return abs_q * KOSPI200_MULTIPLIER * kospi200_val, False
+    price = next((p for s, p in stock_price_map.items() if s in name), None)
+    if price is None:
+        return None, True  # 기초자산 가격 확인 불가 — 비중 단정 금지
+    # 개별주식 승수는 가정값이므로 uncertain
+    return abs_q * SINGLE_STOCK_OPTION_MULTIPLIER * price, True
+
+
+
+# ---------------------------------------------------------- to-plus 파싱/계산
+# to-plus.co.kr 상품 페이지는 Next.js SSR이라 RSC 페이로드 안에
+# holdings(구성종목: name/weight만, 수량 없음), dist(분배 이력)가 들어 있다.
+TOPLUS = "https://to-plus.co.kr/discover/etf/product"
+
+# 콜옵션 종목명 패턴 예: "코스피위클리M C 2612W3   792.5", "코스피200 C 202701   930.0"
+_OPT_RE = re.compile(r"^(?P<under>\S+)\s+C\s+(?P<expiry>\S+)\s+(?P<strike>[\d.]+)$")
+
+
+def classify_option(name):
+    """콜옵션 종목명 -> (기초자산, 승수, 승수확정여부). 모르면 (None, None, False).
+
+    - 코스피위클리M: 미니 코스피200 위클리 옵션, 승수 50,000원
+    - 코스피200: 코스피200 옵션, 승수 250,000원
+    - 개별주식: 승수는 종목별로 달라 가정값(10주)이며 확정 아님
+    """
+    if "위클리M" in name or "미니" in name:
+        return "KOSPI200", MINI_KOSPI200_MULTIPLIER, True
+    if "코스피200" in name or "KOSPI200" in name.upper():
+        return "KOSPI200", KOSPI200_MULTIPLIER, True
+    return None, SINGLE_STOCK_OPTION_MULTIPLIER, False
+
+
+def parse_toplus_product(html_text):
+    """to-plus 상품 페이지 HTML -> 분배 이력·옵션 포지션·순자산 등.
+
+    계약수·수량은 페이지에 없으므로 contracts=None으로 남긴다.
+    """
+    u = html_text.replace('\\"', '"')
+    out = {"div_history": [], "opt_positions": [], "net_asset_eok": None,
+           "holdings_base_date": None, "holdings_close_date": None,
+           "asset_composition": []}
+    m = re.search(r'"dist":\{"baseDate":"([^"]+)".*?"history":\[(.*?)\],"yearly"', u, re.S)
+    if m:
+        out["dist_base_date"] = m.group(1)
+        for base, pay, amount, rate in re.findall(
+                r'\{"baseDate":"([^"]+)","payDate":"([^"]+)","amount":([\d.]+),"rate":([\d.]+)',
+                m.group(2)):
+            out["div_history"].append({
+                "base_date": base, "pay_date": pay,
+                "amount": float(amount), "rate": float(rate)})
+    m = re.search(r'"holdings":\{"baseDate":"([^"]+)","closeDate":"([^"]+)".*?'
+                  r'"holdings":\[(.*?)\],"stockByTicker"', u, re.S)
+    if m:
+        out["holdings_base_date"], out["holdings_close_date"] = m.group(1), m.group(2)
+        for name, weight in re.findall(r'\{"name":"([^"]+)","weight":(-?[\d.]+)\}', m.group(3)):
+            om = _OPT_RE.match(name.strip())
+            if om and float(weight) < 0:  # 음수 비중 = 매도 포지션
+                under, mult, confirmed = classify_option(name)
+                out["opt_positions"].append({
+                    "name": name.strip(), "expiry": om.group("expiry"),
+                    "strike": float(om.group("strike")),
+                    "premium_weight": float(weight),  # 프리미엄 평가액/순자산 %
+                    "contracts": None,  # to-plus 미제공
+                    "underlying": under, "multiplier": mult,
+                    "multiplier_confirmed": confirmed})
+    m = re.search(r'"assetComposition":\[(.*?)\]', u)
+    if m:
+        out["asset_composition"] = [
+            {"label": a, "weight": float(b)}
+            for a, b in re.findall(r'\{"label":"([^"]+)","weight":(-?[\d.]+)\}', m.group(1))]
+    m = re.search(r"순자산 총액.*?([\d,]+(?:\.\d+)?)\s*억\s*원", u, re.S)
+    if m:
+        out["net_asset_eok"] = float(m.group(1).replace(",", ""))
+    return out
+
+
+def calc_notional_ratio(positions, underlying_price, denominator_eok):
+    """명목 매도비중(%)과 계산 근거. 계약수가 하나라도 없으면 None.
+
+    비중 = sum(|계약수| x 승수 x 기초가격) / (순자산 억원 x 1e8) x 100
+    """
+    basis = {"formula": "sum(|contracts|*multiplier*underlying_price)/net_asset*100",
+             "underlying_price": underlying_price,
+             "denominator_eok": denominator_eok, "positions": positions}
+    if not positions:
+        basis["missing"] = "콜옵션 포지션 없음"
+        return None, basis
+    if any(p.get("contracts") is None for p in positions):
+        basis["missing"] = "계약수 미제공 (to-plus 구성종목은 종목명·비중만 제공)"
+        return None, basis
+    if not underlying_price or not denominator_eok:
+        basis["missing"] = "기초가격 또는 분모(순자산) 없음"
+        return None, basis
+    notional = sum(abs(p["contracts"]) * p["multiplier"] * underlying_price
+                   for p in positions)
+    return round(notional / (denominator_eok * 1e8) * 100, 2), basis
+
+
+def fetch_toplus(toplus_code):
+    import requests
+
+    res = requests.get(f"{TOPLUS}/{toplus_code}",
+                       headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+    res.raise_for_status()
+    return parse_toplus_product(res.text)
+
+
+def merge_with_previous(new_etfs, previous_payload):
+    """실패 종목은 기존 값을 보존하고 stale 표시. 반환: (etfs, 실패 수)."""
+    prev = {}
+    if previous_payload and not previous_payload.get("is_sample"):
+        prev = {e.get("ticker"): e for e in previous_payload.get("etfs", [])}
+    failures = 0
+    merged = []
+    for e in new_etfs:
+        if e.pop("_failed", False):
+            failures += 1
+            old = prev.get(e["ticker"])
+            if old:
+                kept = dict(old)
+                kept["stale"] = True
+                kept["stale_reason"] = e.get("stale_reason", "수집 실패")
+                merged.append(kept)
+            else:
+                e["stale"] = True
+                merged.append(e)
+        else:
+            e["stale"] = False
+            merged.append(e)
+    return merged, failures
+
+
+# ---------------------------------------------------------------- 수집 (네트워크)
+# m.stock.naver.com API. 해외 러너(GitHub Actions)에서는 차단될 수 있다.
+M_STOCK = "https://m.stock.naver.com/api"
+CHART_API = "https://api.stock.naver.com/chart/domestic"
+
+
+def _get_json(url, timeout=10):
+    import requests
+
+    res = requests.get(url, headers=HEADERS, timeout=timeout)
+    res.raise_for_status()
+    return res.json()
+
+
+def parse_market_value_eok(text):
+    """'5조 176억' / '9,123억' -> 억원 float. 파싱 불가 시 None."""
+    if not text:
+        return None
+    total = 0.0
+    m = re.search(r"([\d,]+(?:\.\d+)?)\s*조", str(text))
+    if m:
+        total += float(m.group(1).replace(",", "")) * 10_000
+    m = re.search(r"([\d,]+(?:\.\d+)?)\s*억", str(text))
+    if m:
+        total += float(m.group(1).replace(",", ""))
+    return total if total > 0 else None
+
+
+def parse_chart_rows(payload):
+    """chart API priceInfos -> [{date, close}] 오름차순."""
+    rows = []
+    for info in (payload or {}).get("priceInfos", []):
+        try:
+            rows.append({
+                "date": datetime.strptime(info["localDate"], "%Y%m%d"),
+                "close": float(info["closePrice"]),
+            })
+        except (KeyError, TypeError, ValueError):
+            continue
+    uniq = {r["date"]: r for r in rows}
+    return [uniq[d] for d in sorted(uniq)]
+
+
+def fetch_chart_history(kind, code):
+    """kind: 'item' | 'index'. 주봉(약 110주) — 12M/YTD 계산용."""
+    end = datetime.now(KST)
+    start = end - timedelta(days=800)
+    url = (f"{CHART_API}/{kind}/{code}?periodType=weekCandle"
+           f"&startDateTime={start:%Y%m%d}0000&endDateTime={end:%Y%m%d}2359")
+    rows = parse_chart_rows(_get_json(url))
+    if not rows:
+        raise RuntimeError(f"차트 데이터 없음 ({kind}/{code})")
+    return rows
+
+
+def parse_etf_analysis(payload):
+    """etfAnalysis 응답 -> 시가총액·총보수·연분배·현물비중. 없는 값은 None."""
+    payload = payload or {}
+    dividend = payload.get("dividend") or {}
+    stock_ratio = None
+    for item in payload.get("assetPortfolioList") or []:
+        if item.get("detailTypeCode") == "EQUITY":
+            stock_ratio = item.get("weight")
+    return {
+        "market_cap_eok": parse_market_value_eok(payload.get("marketValue")),
+        "ter_pct": payload.get("totalFee"),
+        "ann_div_rate": dividend.get("dividendYieldTtm"),
+        "ann_div_amt": dividend.get("dividendPerShareTtm"),
+        "is_annualized": False,  # TTM 실측 합산 기준
+        "stock_ratio": stock_ratio,
+        "listed_date": payload.get("listedDate"),
+    }
+
+
+def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None):
+    """종목 1개 수집. 분배 이력·옵션 포지션은 to-plus, 나머지는 m.stock."""
+    basic = _get_json(f"{M_STOCK}/stock/{ticker}/basic")
+    close = str(basic.get("closePrice") or "").replace(",", "")
+    if not close:
+        raise RuntimeError("현재가 없음 (상장 여부·차단 확인 필요)")
+    analysis = parse_etf_analysis(_get_json(f"{M_STOCK}/stock/{ticker}/etfAnalysis"))
+    price_rows = fetch_chart_history("item", ticker)
+    # 분배 이력이 없어 가격수익률(분배 제외)이다. 화면에도 그렇게 표기한다.
+    returns = calc_period_returns(price_rows, [], bm_rows)
+    result = {
+        "now_price": int(float(close)),
+        **analysis,
+        "div_3m_items": [],
+        "div_3m_sum_amt": None,
+        "div_3m_sum_rate": None,
+        "notional_ratio": None,
+        "notional_ratio_uncertain": True,
+        "contracts": None,
+        "opt_details": ["확인 필요"],
+        "opt_positions": [],
+        "prem_weight": None,
+        "net_asset_eok": None,
+        "returns": returns,
+    }
+    if toplus_code:
+        try:
+            tp = fetch_toplus(toplus_code)
+            recent3 = tp["div_history"][:3]
+            result["div_3m_items"] = [
+                {"date": d["base_date"], "pay_date": d["pay_date"],
+                 "amount": d["amount"], "rate": round(d["rate"], 2)}
+                for d in recent3]
+            if recent3:
+                result["div_3m_sum_amt"] = sum(d["amount"] for d in recent3)
+                result["div_3m_sum_rate"] = round(sum(d["rate"] for d in recent3), 2)
+            positions = tp["opt_positions"]
+            ratio, basis = calc_notional_ratio(
+                positions, kospi200, tp["net_asset_eok"])
+            result.update({
+                "notional_ratio": ratio,
+                "notional_basis": basis,
+                "opt_positions": positions,
+                "prem_weight": (round(sum(p["premium_weight"] for p in positions), 2)
+                                if positions else None),
+                "net_asset_eok": tp["net_asset_eok"],
+                "asset_composition": tp["asset_composition"],
+                "opt_details": [
+                    f"{p['name']} (프리미엄 비중 {p['premium_weight']}%, 계약수 미제공)"
+                    for p in positions] or ["콜옵션 포지션 확인 안 됨"],
+                "toplus": {"code": toplus_code,
+                           "holdings_base_date": tp["holdings_base_date"],
+                           "holdings_close_date": tp["holdings_close_date"],
+                           "dist_base_date": tp.get("dist_base_date"),
+                           "source": "to-plus.co.kr"},
+            })
+        except Exception as e:  # noqa: BLE001 - to-plus 실패는 종목 전체 실패 아님
+            result["toplus_error"] = str(e)[:200]
+            result["opt_details"] = ["to-plus 수집 실패 — 확인 필요"]
+    return result
+
+
+def load_json(path):
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    return None
+
+
+def main():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    now = datetime.now(KST)
+    today_str = now.strftime("%Y-%m-%d")
+    previous = load_json(LATEST_PATH)
+
+    try:
+        bm_rows = fetch_chart_history("index", "KPI200")
+        kospi200 = round(float(str(
+            _get_json(f"{M_STOCK}/index/KPI200/basic").get("closePrice", "")
+        ).replace(",", "")), 2)
+    except Exception as e:  # noqa: BLE001
+        print(f"KOSPI200 수집 실패: {e}", file=sys.stderr)
+        bm_rows, kospi200 = [], None
+
+    etfs = []
+    for item in MASTER:
+        base = dict(item)
+        try:
+            if kospi200 is None:
+                raise RuntimeError("KOSPI200 값 없음")
+            base.update(fetch_etf(item["ticker"], bm_rows, kospi200, item.get("toplus_code")))
+            base["alpha_is_reference"] = item["benchmark"] != "KOSPI200"
+        except Exception as e:  # noqa: BLE001
+            print(f"{item['ticker']} 수집 실패: {e}", file=sys.stderr)
+            base["_failed"] = True
+            base["stale_reason"] = str(e)[:200]
+        etfs.append(base)
+
+    etfs, failures = merge_with_previous(etfs, previous)
+    payload = {
+        "updated_at": now.strftime("%Y-%m-%d %H:%M KST"),
+        "date": today_str,
+        "kospi200": kospi200,
+        "is_sample": False,
+        "etfs": etfs,
+    }
+    # 전 종목 실패면 기존 파일을 덮지 않는다
+    if failures < len(MASTER):
+        with open(LATEST_PATH, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        history = load_json(HISTORY_PATH) or {"dates": [], "series": {}}
+        ratios = {e["ticker"]: e.get("notional_ratio") for e in etfs if not e.get("stale")}
+        names = {e["ticker"]: e["name"] for e in etfs}
+        history = update_history(history, today_str, ratios, names)
+        with open(HISTORY_PATH, "w", encoding="utf-8") as f:
+            json.dump(history, f, ensure_ascii=False, indent=2)
+    print(f"성공 {len(MASTER) - failures} / 실패 {failures}")
+    return 1 if failures == len(MASTER) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

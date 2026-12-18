@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>국내 커버드콜 ETF 콜옵션 매도 비중 & 성과 트래킹 보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background:#f8fafc; color:#0f172a; margin:0; padding:16px; }
+  .wrap { max-width:1200px; margin:0 auto; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; border-bottom:1px solid #e2e8f0; padding-bottom:16px; }
+  h1 { font-size:24px; margin:8px 0 4px; }
+  .sub { font-size:13px; color:#64748b; }
+  .badge { display:inline-block; padding:2px 8px; font-size:11px; font-weight:700; border-radius:4px; background:#4f46e5; color:#fff; }
+  .badge-gray { background:#e2e8f0; color:#334155; }
+  .sample-banner { background:#fef9c3; border:1px solid #fde047; color:#854d0e; padding:10px 14px; border-radius:8px; font-size:13px; margin:14px 0; display:none; }
+  .kpis { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:18px 0; }
+  @media (min-width:768px){ .kpis{grid-template-columns:repeat(4,1fr);} }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; }
+  .card .label { font-size:12px; color:#64748b; }
+  .card .value { font-size:24px; font-weight:800; margin-top:4px; }
+  .card .note { font-size:12px; color:#94a3b8; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  section.panel { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:20px; }
+  section.panel h2 { font-size:16px; margin:0 0 4px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; min-width:860px; }
+  th, td { padding:9px 10px; text-align:left; border-bottom:1px solid #f1f5f9; vertical-align:top; }
+  th { background:#f8fafc; color:#475569; font-size:12px; }
+  td.num, th.num { text-align:right; }
+  .strat { padding:2px 8px; font-size:11px; font-weight:700; border-radius:4px; }
+  .strat-타겟위클리 { background:#dbeafe; color:#1e40af; }
+  .strat-고정위클리 { background:#fef3c7; color:#92400e; }
+  .strat-액티브 { background:#dcfce7; color:#166534; }
+  .bar-bg { background:#e2e8f0; border-radius:999px; height:8px; width:130px; }
+  .bar { background:#4f46e5; height:8px; border-radius:999px; }
+  .chip { display:inline-block; background:#f1f5f9; padding:2px 6px; border-radius:4px; font-size:11px; margin:0 4px 4px 0; }
+  .muted { color:#94a3b8; font-size:11px; }
+  .stale { color:#b45309; font-size:11px; font-weight:700; }
+  button { padding:6px 12px; font-size:12px; font-weight:600; border-radius:8px; border:1px solid #e2e8f0; background:#fff; color:#475569; cursor:pointer; }
+  button.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:10px 0; }
+  .grid2 { display:grid; grid-template-columns:1fr; gap:18px; }
+  @media (min-width:1024px){ .grid2{grid-template-columns:1fr 1fr;} }
+  .chart-box { height:280px; }
+  select { padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; font-weight:600; }
+  tr.clickable { cursor:pointer; }
+  tr.clickable:hover { background:#eef2ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <span class="badge">M.STOCK API TRACKER</span>
+      <span class="badge badge-gray" id="k200Badge">KOSPI 200: -</span>
+      <h1>국내 커버드콜 ETF 9선 콜옵션 매도 비중 트래킹 보드</h1>
+      <p class="sub">연 분배율(TTM) · 시가총액 · 총보수 · KOSPI 200 비교 · 최근 3개월 월분배와 콜옵션 포지션은 to-plus.co.kr 기준 · 명목 매도비중은 계약수 미제공으로 확인 필요</p>
+    </div>
+    <div style="text-align:right">
+      <div class="muted">마지막 자동 업데이트 (평일 16:10 KST)</div>
+      <div id="updatedAt" style="font-weight:700;font-size:14px">데이터 로딩 중...</div>
+    </div>
+  </header>
+
+  <div class="sample-banner" id="sampleBanner">⚠ 현재 표시 중인 데이터는 화면 확인용 <b>샘플 데이터</b>입니다. 실데이터가 아닙니다. GitHub Actions 첫 실행 후 실제 수집값으로 교체됩니다.</div>
+
+  <div class="kpis">
+    <div class="card"><div class="label">전체 평균 콜옵션 매도비중</div><div class="value" id="kpiAvgRatio" style="color:#4f46e5">-</div><div class="note" id="kpiStrategySplit">-</div></div>
+    <div class="card"><div class="label">최고 명목 매도비중 종목</div><div class="value" id="kpiMaxRatio">-</div><div class="note" id="kpiMaxRatioName">-</div></div>
+    <div class="card"><div class="label">평균 연 분배율 (연환산 추정 포함)</div><div class="value" id="kpiAvgDiv" style="color:#059669">-</div><div class="note" id="kpiMaxDivName">-</div></div>
+    <div class="card"><div class="label">9종목 합산 시가총액</div><div class="value" id="kpiTotalCap">-</div><div class="note">평균 총보수 <span id="kpiAvgTer">-</span> · 순자산(AUM) 아님</div></div>
+  </div>
+
+  <div class="controls">
+    <span style="font-size:12px;font-weight:700">전략 필터:</span>
+    <button class="filter-btn active" data-filter="ALL">전체</button>
+    <button class="filter-btn" data-filter="타겟위클리">타겟위클리</button>
+    <button class="filter-btn" data-filter="고정위클리">고정위클리</button>
+    <button class="filter-btn" data-filter="액티브">액티브</button>
+    <span class="muted">* 수익률은 분배금을 제외한 가격수익률 (주봉 종가 기준). 연 분배율은 최근 12개월(TTM) 실측</span>
+  </div>
+
+  <section class="panel">
+    <h2>1. 콜옵션 명목 매도비중 · 월/연 분배율 · 기본 스펙</h2>
+    <p class="sub">행 클릭 시 하단 일간 매도비중 추이 차트 연동. '?' 표시는 개별주식 옵션 승수 가정 등 확인이 필요한 값입니다.</p>
+    <div class="scroll"><table>
+      <thead><tr>
+        <th>종목명 (티커)</th><th>전략</th><th class="num">시가총액</th><th class="num">총보수</th>
+        <th>콜옵션 명목 매도비중</th><th>최근 3개월 월분배 (원 / %)</th>
+        <th class="num">3개월 합산</th><th class="num">연 분배율</th><th>PDF 보유 콜옵션 내역</th>
+      </tr></thead>
+      <tbody id="mainTableBody"></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. 기간별 가격수익률(분배 제외) vs KOSPI 200 비교</h2>
+    <p class="sub">기초지수가 KOSPI 200이 아닌 종목(반도체TOP10·금융고배당·배당·코리아밸류업 등)의 Alpha는 <b>참고 비교</b>이며, 종목명에 †로 표시했습니다.</p>
+    <div class="controls" id="periodControls">
+      <button class="period-btn active" data-period="1M">1개월</button>
+      <button class="period-btn" data-period="3M">3개월</button>
+      <button class="period-btn" data-period="6M">6개월</button>
+      <button class="period-btn" data-period="12M">12개월</button>
+      <button class="period-btn" data-period="YTD">YTD</button>
+    </div>
+    <div class="grid2">
+      <div class="chart-box"><canvas id="bmCompareChart"></canvas></div>
+      <div class="scroll"><table style="min-width:520px">
+        <thead><tr><th>종목명</th><th class="num">1M (Alpha)</th><th class="num">3M (Alpha)</th><th class="num">6M (Alpha)</th><th class="num">12M (Alpha)</th><th class="num">YTD (Alpha)</th></tr></thead>
+        <tbody id="returnTableBody"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>3. 일간 콜옵션 명목 매도비중 누적 추이 (최근 90영업일)</h2>
+    <div class="controls"><select id="historySelect"></select></div>
+    <div class="chart-box"><canvas id="historyChart"></canvas></div>
+  </section>
+</div>
+
+<script>
+let latestData = null, historyData = null;
+let currentFilter = 'ALL', currentPeriod = '1M';
+let bmChart = null, histChart = null;
+
+const fmt = (v, digits=1, suffix='') =>
+  (v === null || v === undefined || Number.isNaN(v)) ? '-' : Number(v).toFixed(digits) + suffix;
+const fmtInt = v =>
+  (v === null || v === undefined || Number.isNaN(v)) ? '-' : Math.round(v).toLocaleString();
+const avg = arr => arr.length ? arr.reduce((s,v)=>s+v,0)/arr.length : null;
+
+async function init() {
+  try {
+    const [a, b] = await Promise.all([
+      fetch('./data/latest.json?t=' + Date.now()),
+      fetch('./data/history.json?t=' + Date.now())
+    ]);
+    latestData = await a.json();
+    historyData = await b.json();
+    document.getElementById('updatedAt').textContent = latestData.updated_at || '-';
+    document.getElementById('k200Badge').textContent =
+      'KOSPI 200: ' + (latestData.kospi200 != null ? Number(latestData.kospi200).toLocaleString() : '-');
+    if (latestData.is_sample) document.getElementById('sampleBanner').style.display = 'block';
+    const sel = document.getElementById('historySelect');
+    (latestData.etfs || []).forEach(e => {
+      const o = document.createElement('option');
+      o.value = e.ticker; o.textContent = `${e.name} (${e.ticker})`;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', renderHistory);
+    renderAll();
+  } catch (err) {
+    document.getElementById('updatedAt').textContent = '초기 데이터 생성 대기 중 (Actions 실행 필요)';
+  }
+}
+
+function filtered() {
+  if (!latestData) return [];
+  const etfs = latestData.etfs || [];
+  return currentFilter === 'ALL' ? etfs : etfs.filter(e => e.strategy === currentFilter);
+}
+
+function renderAll() {
+  const etfs = filtered();
+  renderKpis(etfs); renderMain(etfs); renderReturns(etfs); renderBm(); renderHistory();
+}
+
+function renderKpis(etfs) {
+  const ratios = etfs.map(e => e.notional_ratio).filter(v => v != null);
+  document.getElementById('kpiAvgRatio').textContent = fmt(avg(ratios), 1, '%');
+  const tw = avg(etfs.filter(e=>e.strategy==='타겟위클리').map(e=>e.notional_ratio).filter(v=>v!=null));
+  const ac = avg(etfs.filter(e=>e.strategy==='액티브').map(e=>e.notional_ratio).filter(v=>v!=null));
+  document.getElementById('kpiStrategySplit').textContent =
+    `타겟위클리 ${fmt(tw,1,'%')} / 액티브 ${fmt(ac,1,'%')}`;
+  const maxOpt = [...etfs].filter(e=>e.notional_ratio!=null).sort((a,b)=>b.notional_ratio-a.notional_ratio)[0];
+  document.getElementById('kpiMaxRatio').textContent = maxOpt ? fmt(maxOpt.notional_ratio,1,'%') : '-';
+  document.getElementById('kpiMaxRatioName').textContent = maxOpt ? maxOpt.name : '-';
+  const divs = etfs.map(e=>e.ann_div_rate).filter(v=>v!=null);
+  document.getElementById('kpiAvgDiv').textContent = fmt(avg(divs),2,'%');
+  const maxDiv = [...etfs].filter(e=>e.ann_div_rate!=null).sort((a,b)=>b.ann_div_rate-a.ann_div_rate)[0];
+  document.getElementById('kpiMaxDivName').textContent =
+    maxDiv ? `최고: ${maxDiv.name} (${fmt(maxDiv.ann_div_rate,2,'%')})` : '-';
+  const caps = etfs.map(e=>e.market_cap_eok).filter(v=>v!=null);
+  document.getElementById('kpiTotalCap').textContent =
+    caps.length ? fmtInt(caps.reduce((s,v)=>s+v,0)) + '억' : '-';
+  const ters = etfs.map(e=>e.ter_pct).filter(v=>v!=null);
+  document.getElementById('kpiAvgTer').textContent = fmt(avg(ters),2,'%');
+}
+
+function renderMain(etfs) {
+  const tb = document.getElementById('mainTableBody');
+  tb.innerHTML = '';
+  etfs.forEach(e => {
+    const tr = document.createElement('tr');
+    tr.className = 'clickable';
+    tr.onclick = () => { document.getElementById('historySelect').value = e.ticker; renderHistory(); };
+    const divHtml = (e.div_3m_items && e.div_3m_items.length)
+      ? e.div_3m_items.map(d=>`<span class="chip">${fmtInt(d.amount)}원 (${fmt(d.rate,2,'%')})</span>`).join('')
+      : '<span class="muted">내역 없음</span>';
+    const barW = e.notional_ratio != null ? Math.min(e.notional_ratio, 100) : 0;
+    tr.innerHTML = `
+      <td><b>${e.name}</b>${e.alpha_is_reference ? ' †' : ''}
+        ${e.stale ? '<span class="stale">· 이전 값 보존</span>' : ''}
+        <div class="muted">${e.ticker} · 현재가 ${fmtInt(e.now_price)}원 · 현물 ${fmt(e.stock_ratio,1,'%')}</div></td>
+      <td><span class="strat strat-${e.strategy}">${e.strategy}</span></td>
+      <td class="num"><b>${fmtInt(e.market_cap_eok)}억</b></td>
+      <td class="num">${fmt(e.ter_pct,2,'%')}</td>
+      <td><div style="display:flex;justify-content:space-between;width:130px;font-size:12px">
+            <b style="color:#4338ca">${fmt(e.notional_ratio,1,'%')}${e.notional_ratio_uncertain ? ' ?' : ''}</b>
+            <span class="muted">${e.contracts!=null?fmtInt(e.contracts)+'계약':'계약수 미제공'}</span></div>
+          <div class="bar-bg"><div class="bar" style="width:${barW}%"></div></div></td>
+      <td>${divHtml}</td>
+      <td class="num"><b>${fmt(e.div_3m_sum_rate,2,'%')}</b></td>
+      <td class="num"><b style="color:#059669">${fmt(e.ann_div_rate,2,'%')}</b>
+        ${e.is_annualized ? '<div class="muted">(연환산)</div>' : ''}</td>
+      <td class="muted" style="max-width:220px">${(e.opt_details||[]).join(' / ') || '-'}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function retCell(o) {
+  if (!o || o.etf === null || o.etf === undefined) return '<span class="muted">-</span>';
+  const cls = o.etf >= 0 ? '#e11d48' : '#2563eb';
+  const a = o.alpha != null ? `(${o.alpha >= 0 ? '+' : ''}${o.alpha}%p)` : '';
+  return `<div style="font-weight:700;color:${cls}">${o.etf}%</div><div class="muted">${a}</div>`;
+}
+
+function renderReturns(etfs) {
+  const tb = document.getElementById('returnTableBody');
+  tb.innerHTML = '';
+  etfs.forEach(e => {
+    const r = e.returns || {};
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><b>${e.name}</b>${e.alpha_is_reference ? ' †' : ''}</td>` +
+      ['1M','3M','6M','12M','YTD'].map(p=>`<td class="num">${retCell(r[p])}</td>`).join('');
+    tb.appendChild(tr);
+  });
+}
+
+function renderBm() {
+  const etfs = filtered();
+  const labels = etfs.map(e => e.name.replace('커버드콜','').replace('타겟위클리','타겟W'));
+  const vals = etfs.map(e => (e.returns && e.returns[currentPeriod]) ? e.returns[currentPeriod].etf : null);
+  const bmObj = etfs.map(e => e.returns && e.returns[currentPeriod]).find(o => o && o.bm != null);
+  const bmVals = etfs.map(() => bmObj ? bmObj.bm : null);
+  if (bmChart) bmChart.destroy();
+  bmChart = new Chart(document.getElementById('bmCompareChart'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: `ETF 가격수익률 (${currentPeriod})`, data: vals, backgroundColor: '#4f46e5', borderRadius: 4 },
+      { label: `KOSPI 200 (${currentPeriod})`, data: bmVals, backgroundColor: '#cbd5e1', borderRadius: 4 }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { ticks: { callback: v => v + '%' } } } }
+  });
+}
+
+function renderHistory() {
+  if (!historyData) return;
+  const ticker = document.getElementById('historySelect').value;
+  const item = historyData.series && historyData.series[ticker];
+  if (!item) return;
+  if (histChart) histChart.destroy();
+  histChart = new Chart(document.getElementById('historyChart'), {
+    type: 'line',
+    data: { labels: historyData.dates || [], datasets: [{
+      label: `${item.name} 콜옵션 명목 매도비중 (%)`,
+      data: item.ratios, borderColor: '#4f46e5',
+      backgroundColor: 'rgba(79,70,229,0.1)', fill: true, tension: 0.25,
+      pointRadius: 3, spanGaps: true
+    }]},
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: 0, max: 110, ticks: { callback: v => v + '%' } } } }
+  });
+}
+
+document.querySelectorAll('.filter-btn').forEach(b => b.addEventListener('click', () => {
+  currentFilter = b.dataset.filter;
+  document.querySelectorAll('.filter-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderAll();
+}));
+document.querySelectorAll('.period-btn').forEach(b => b.addEventListener('click', () => {
+  currentPeriod = b.dataset.period;
+  document.querySelectorAll('.period-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderBm();
+}));
+
+init();
+</script>
+</body>
+</html>
