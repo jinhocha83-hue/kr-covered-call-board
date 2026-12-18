@@ -929,6 +929,7 @@ def main():
     }
     for e in etfs:
         e.pop("_price_rows", None)
+        e.pop("div_history", None)  # TR 계산에만 쓰고 파일에는 남기지 않음
     etfs, failures = merge_with_previous(etfs, previous)
     etfs, excluded = filter_by_market_cap(etfs)
     prev_by_ticker = {}
