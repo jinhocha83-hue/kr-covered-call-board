@@ -54,9 +54,12 @@ def test_returns_with_dividends_and_alpha():
     assert r["1M"]["etf"] is not None
     assert r["1M"]["bm"] is not None
     assert abs(r["1M"]["alpha"] - (r["1M"]["etf"] - r["1M"]["bm"])) < 0.011
-    # 분배금이 수익률에 반영됐는지: 분배 없을 때보다 높아야 한다
+    # PR은 분배 제외, TR은 분배 합산이라 TR이 PR보다 높아야 한다
+    assert r["1M"]["etf"] == r["1M"]["etf_pr"]
     r0 = calc_period_returns(price, [], bm)
-    assert r["1M"]["etf"] > r0["1M"]["etf"]
+    assert r0["1M"]["etf_tr"] is None
+    divs_long = [{"date": latest - timedelta(days=30 * i), "div": 1.0} for i in range(3)]
+    assert calc_period_returns(price, divs_long, bm)["1M"]["etf_tr"] > r["1M"]["etf_pr"]
 
 
 def test_returns_insufficient_data_is_none_not_zero():
@@ -329,3 +332,29 @@ def test_filter_by_market_cap_1000_eok():
     kept, excluded = filter_by_market_cap(etfs)
     assert [e["ticker"] for e in kept] == ["B", "C", "D"]  # 경계 1,000억은 유지
     assert [x["ticker"] for x in excluded] == ["A"]
+
+
+from fetch_covered_call import calc_otm_pct  # noqa: E402
+
+
+def test_tr_pr_split_and_insufficient_div_history():
+    price = _rows(100.0, days=400, daily=0.0)
+    bm = _rows(300.0, days=400, daily=0.0)
+    latest = price[-1]["date"]
+    divs = [{"date": latest - timedelta(days=30 * i), "div": 1.0} for i in range(14)]
+    r = calc_period_returns(price, divs, bm)
+    assert r["12M"]["etf_pr"] == 0.0
+    assert r["12M"]["etf_tr"] is not None and r["12M"]["etf_tr"] > 0
+    # 분배 이력이 최근 1건뿐이면 12M TR은 null (추정 금지)
+    r2 = calc_period_returns(price, divs[:1], bm)
+    assert r2["12M"]["etf_tr"] is None and r2["12M"]["etf_pr"] == 0.0
+
+
+def test_calc_otm_pct_weighted():
+    pos = [{"strike": 792.5, "contracts": -0.25, "underlying": "KOSPI200"},
+           {"strike": 790.0, "contracts": -0.37, "underlying": "KOSPI200"}]
+    assert calc_otm_pct(pos, kospi200=790.88) == round(
+        (0.25 * (792.5 / 790.88 - 1) + 0.37 * (790.0 / 790.88 - 1)) / 0.62 * 100, 2)
+    assert calc_otm_pct([], kospi200=790.88) is None
+    sp = [{"strike": 7050, "contracts": -1.0, "underlying": "SP500"}]
+    assert calc_otm_pct(sp, index_prices={"SP500": 7000}) == round((7050 / 7000 - 1) * 100, 2)
