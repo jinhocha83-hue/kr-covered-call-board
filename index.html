@@ -288,7 +288,7 @@ function renderMain(etfs){
     (e.div_3m_items||[]).forEach(d=>{if(d.date)divByMonth[d.date.slice(0,7)]=d;});
     const divCells=months.map(m=>{
       const d=divByMonth[m];
-      return `<td class="num">${d?`${fmtInt(d.amount)}원<div class="alpha">${fmt(d.rate,2,'%')}</div>`:'<span class="muted">-</span>'}</td>`;
+      return `<td class="num">${d?`<b style="font-size:14px">${fmt(d.rate,2,'%')}</b><div class="alpha">${fmtInt(d.amount)}원</div>`:'<span class="muted">-</span>'}</td>`;
     }).join('');
     const ret=p=>{
       const o=(e.returns||{})[p];
