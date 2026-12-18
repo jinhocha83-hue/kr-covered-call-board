@@ -63,24 +63,83 @@ HEADERS = {
 # 2026-12-18 product-document API srchVal 검색으로 확인.
 MASTER = [
     {"ticker": "498400", "toplus_code": "K55105EG3659", "samsung_fid": "2ETFP4", "name": "KODEX 200타겟위클리커버드콜", "issuer": "삼성",
-     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "KOSPI200"},
+     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "KOSPI200", "group": "국내"},
     {"ticker": "472150", "toplus_code": "K55301DY9046", "name": "TIGER 배당커버드콜액티브", "issuer": "미래에셋",
-     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "배당지수(참고)"},
+     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "배당지수(참고)", "group": "국내"},
     {"ticker": "0219E0", "toplus_code": "K55105EX2080", "samsung_fid": "2ETFV8", "name": "KODEX 200커버드콜액티브", "issuer": "삼성",
-     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "KOSPI200"},
+     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "KOSPI200", "group": "국내"},
     {"ticker": "498410", "toplus_code": "K55105EF7263", "samsung_fid": "2ETFP1", "name": "KODEX 금융고배당TOP10타겟위클리커버드콜", "issuer": "삼성",
-     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "금융고배당(참고)"},
+     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "금융고배당(참고)", "group": "국내"},
     {"ticker": "475720", "toplus_code": "K55223E88442", "name": "RISE 200위클리커버드콜", "issuer": "KB",
-     "strategy": "고정위클리", "target_desc": "100% 내외 고정", "benchmark": "KOSPI200"},
+     "strategy": "고정위클리", "target_desc": "100% 내외 고정", "benchmark": "KOSPI200", "group": "국내"},
     {"ticker": "0177R0", "toplus_code": "K55301ES2840", "name": "TIGER 반도체TOP10커버드콜액티브", "issuer": "미래에셋",
-     "strategy": "액티브", "target_desc": "섹터 액티브", "benchmark": "반도체TOP10(참고)"},
+     "strategy": "액티브", "target_desc": "섹터 액티브", "benchmark": "반도체TOP10(참고)", "group": "국내"},
     {"ticker": "0094M0", "toplus_code": "K55223EM9762", "name": "RISE 코리아밸류업위클리고정커버드콜", "issuer": "KB",
-     "strategy": "고정위클리", "target_desc": "100% 내외 고정", "benchmark": "코리아밸류업(참고)"},
+     "strategy": "고정위클리", "target_desc": "100% 내외 고정", "benchmark": "코리아밸류업(참고)", "group": "국내"},
     {"ticker": "0167B0", "toplus_code": "K55210ES7153", "name": "SOL 200타겟위클리커버드콜", "issuer": "신한",
-     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "KOSPI200"},
+     "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "KOSPI200", "group": "국내"},
     {"ticker": "0262B0", "toplus_code": "K55301EY0648", "name": "TIGER 200커버드콜액티브", "issuer": "미래에셋",
-     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "KOSPI200"},
+     "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "KOSPI200", "group": "국내"},
 ]
+
+# 해외 기초자산 커버드콜 (2026-12-18 추가). TO+ 카탈로그 전수에서
+# S&P500/나스닥100/배당다우존스 기초만 추리고, 종목코드는 TO+ 상품
+# 페이지 ticker, 상장·기초지수는 m.stock etfAnalysis(etfBaseIndex)로
+# 실확인했다. 제외: KODEX 미국S&P500배당귀족커버드콜(배당귀족 지수),
+# ACE 미국배당퀄리티+커버드콜액티브, PLUS 미국배당증가성장주데일리커버드콜
+# (배당다우존스 100이 아님), TIGER 코리아배당다우존스(국내).
+# benchmark_key: Alpha 비교 지수. 배당다우존스 100 지수 시계열은
+# 네이버에서 못 찾아 S&P500 참고 비교(alpha_is_reference)로 둔다.
+MASTER += [
+    # S&P500
+    {"ticker": "0005A0", "toplus_code": "K55105EG1950", "name": "KODEX 미국S&P500데일리커버드콜OTM", "issuer": "삼성",
+     "strategy": "데일리", "target_desc": "1% OTM 데일리", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
+    {"ticker": "0089C0", "toplus_code": "K55105EH3997", "name": "KODEX 미국S&P500변동성확대시커버드콜", "issuer": "삼성",
+     "strategy": "액티브", "target_desc": "변동성 확대 시 매도", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
+    {"ticker": "0138T0", "toplus_code": "K55223EP9769", "name": "RISE 미국S&P500데일리고정커버드콜", "issuer": "KB",
+     "strategy": "고정데일리", "target_desc": "10% 고정 데일리", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
+    {"ticker": "482730", "toplus_code": "K55301EB0231", "name": "TIGER 미국S&P500타겟데일리커버드콜", "issuer": "미래에셋",
+     "strategy": "타겟데일리", "target_desc": "연 10% 타겟", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
+    {"ticker": "480030", "toplus_code": "K55101E97755", "name": "ACE 미국500데일리타겟커버드콜(합성)", "issuer": "한국투신",
+     "strategy": "타겟데일리", "target_desc": "합성", "benchmark": "미국500(참고)", "group": "S&P500", "benchmark_key": "SP500", "alpha_reference": True},
+    {"ticker": "494210", "toplus_code": "K55210EC9637", "name": "SOL 미국500타겟데일리커버드콜액티브", "issuer": "신한",
+     "strategy": "액티브", "target_desc": "퀄리티500 액티브", "benchmark": "미국500(참고)", "group": "S&P500", "benchmark_key": "SP500", "alpha_reference": True},
+    {"ticker": "441640", "toplus_code": "K55105DW2744", "name": "KODEX 미국배당커버드콜액티브", "issuer": "삼성",
+     "strategy": "액티브", "target_desc": "개별주식 콜 매도", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
+    # 나스닥100
+    {"ticker": "441680", "toplus_code": "K55301DX0400", "name": "TIGER 미국나스닥100커버드콜(합성)", "issuer": "미래에셋",
+     "strategy": "합성", "target_desc": "Cboe BuyWrite 합성", "benchmark": "나스닥100", "group": "나스닥100", "benchmark_key": "NASDAQ100"},
+    {"ticker": "494300", "toplus_code": "K55105EE2919", "name": "KODEX 미국나스닥100데일리커버드콜OTM", "issuer": "삼성",
+     "strategy": "데일리", "target_desc": "101% 행사가 데일리", "benchmark": "나스닥100", "group": "나스닥100", "benchmark_key": "NASDAQ100"},
+    {"ticker": "486290", "toplus_code": "K55301EB5578", "name": "TIGER 미국나스닥100타겟데일리커버드콜", "issuer": "미래에셋",
+     "strategy": "타겟데일리", "target_desc": "연 15% 타겟", "benchmark": "나스닥100", "group": "나스닥100", "benchmark_key": "NASDAQ100"},
+    {"ticker": "491620", "toplus_code": "K55223ED9417", "name": "RISE 미국테크100데일리고정커버드콜", "issuer": "KB",
+     "strategy": "고정데일리", "target_desc": "테크100 90% 참여", "benchmark": "테크100(참고)", "group": "나스닥100", "benchmark_key": "NASDAQ100", "alpha_reference": True},
+    # 배당다우존스 (Dow Jones U.S. Dividend 100)
+    {"ticker": "483290", "toplus_code": "K55105EA8589", "name": "KODEX 미국배당다우존스타겟커버드콜", "issuer": "삼성",
+     "strategy": "타겟", "target_desc": "연 10% 타겟", "benchmark": "S&P500(참고)", "group": "배당다우존스", "benchmark_key": "SP500", "alpha_reference": True},
+    {"ticker": "458750", "toplus_code": "K55301E27642", "name": "TIGER 미국배당다우존스타겟커버드콜1호", "issuer": "미래에셋",
+     "strategy": "타겟", "target_desc": "연 3% 타겟", "benchmark": "S&P500(참고)", "group": "배당다우존스", "benchmark_key": "SP500", "alpha_reference": True},
+    {"ticker": "458760", "toplus_code": "K55301E27659", "name": "TIGER 미국배당다우존스타겟커버드콜2호", "issuer": "미래에셋",
+     "strategy": "타겟", "target_desc": "연 7% 타겟", "benchmark": "S&P500(참고)", "group": "배당다우존스", "benchmark_key": "SP500", "alpha_reference": True},
+    {"ticker": "0008S0", "toplus_code": "K55301EG7256", "name": "TIGER 미국배당다우존스타겟데일리커버드콜", "issuer": "미래에셋",
+     "strategy": "타겟데일리", "target_desc": "연 10% 타겟 데일리", "benchmark": "S&P500(참고)", "group": "배당다우존스", "benchmark_key": "SP500", "alpha_reference": True},
+    {"ticker": "490600", "toplus_code": "K55223ED1166", "name": "RISE 미국배당100데일리고정커버드콜", "issuer": "KB",
+     "strategy": "고정데일리", "target_desc": "배당100 90% 참여", "benchmark": "S&P500(참고)", "group": "배당다우존스", "benchmark_key": "SP500", "alpha_reference": True},
+]
+for _m in MASTER:
+    _m.setdefault("benchmark_key", "KOSPI200")
+    _m.setdefault("group", "국내")
+
+# 벤치마크 지수: 네이버 chart API. 해외는 chart/foreign/index/{code}
+# (.INX=S&P500, .NDX=나스닥100, 2026-12-18 실응답 확인).
+# ETF 수익률은 원화, 해외 지수는 달러 기준이라 Alpha에 환율 변동이
+# 포함된다. 화면에 명시한다.
+BENCHMARKS = {
+    "KOSPI200": {"kind": "domestic", "code": "KPI200", "label": "KOSPI 200"},
+    "SP500": {"kind": "foreign", "code": ".INX", "label": "S&P 500"},
+    "NASDAQ100": {"kind": "foreign", "code": ".NDX", "label": "나스닥 100"},
+}
 
 # 옵션 승수 (2026-12-18 KRX 상품명세로 재확인)
 # - KOSPI200 옵션 월물·위클리 모두 계약당 250,000원 × 지수.
@@ -196,6 +255,17 @@ TOPLUS = "https://to-plus.co.kr/discover/etf/product"
 
 # 콜옵션 종목명 패턴 예: "코스피위클리M C 2612W3   792.5", "코스피200 C 202701   930.0"
 _OPT_RE = re.compile(r"^(?P<under>\S+)\s+C\s+(?P<expiry>\S+)\s+(?P<strike>[\d.]+)$")
+# 해외 옵션 종목명 예: "SPXW US 12/17/26 C7050 Index", "NDXP US 12/17/26 C26520 Index",
+# "XSP US 12/17/26 C690", "MPC US 12/18/26 C360 Equity" (개별주식),
+# "QHTWZ6C3 25750 INDEX" (나스닥 계열 코드로 추정, 승수 미확정)
+_FOREIGN_OPT_RE = re.compile(
+    r"^(?P<sym>[A-Z]+) US (?P<expiry>\d{2}/\d{2}/\d{2}) C(?P<strike>[\d.]+)(?:\s+(?P<kind>Index|INDEX|Equity))?$")
+_FOREIGN_CODE_RE = re.compile(r"^(?P<sym>[A-Z]{3,}[A-Z0-9]*)\s+(?P<strike>[\d.]+)\s+INDEX$")
+
+# 해외 지수옵션 승수 (USD/포인트): SPX·SPXW·NDXP 모두 계약당 $100,
+# XSP(미니 SPX)는 기초가 SPX/10이고 승수 $100, 개별주식 옵션은 100주.
+US_INDEX_MULTIPLIER_USD = 100
+US_STOCK_OPTION_SHARES = 100
 
 
 def classify_option(name):
@@ -207,6 +277,21 @@ def classify_option(name):
     - 미니코스피200: 미니 옵션, 승수 50,000원
     - 개별주식: 승수는 종목별로 달라 가정값(10주)이며 확정 아님
     """
+    fm = _FOREIGN_OPT_RE.match(name.strip())
+    if fm:
+        sym = fm.group("sym")
+        if sym in ("SPX", "SPXW"):
+            return "SP500", US_INDEX_MULTIPLIER_USD, True
+        if sym == "XSP":
+            return "XSP", US_INDEX_MULTIPLIER_USD, True
+        if sym == "NDXP":
+            return "NASDAQ100", US_INDEX_MULTIPLIER_USD, True
+        if fm.group("kind") == "Equity":
+            return sym, US_STOCK_OPTION_SHARES, True  # 개별주식 100주
+        return sym, US_INDEX_MULTIPLIER_USD, False
+    if _FOREIGN_CODE_RE.match(name.strip()):
+        # QHTWZ6C3 등 코드형 나스닥 옵션으로 추정 — 승수 $100 가정, 미확정
+        return "NASDAQ100", US_INDEX_MULTIPLIER_USD, False
     if "미니" in name:
         return "KOSPI200", MINI_KOSPI200_MULTIPLIER, True
     if "코스피" in name or "KOSPI200" in name.upper():
@@ -237,11 +322,11 @@ def parse_toplus_product(html_text):
     if m:
         out["holdings_base_date"], out["holdings_close_date"] = m.group(1), m.group(2)
         for name, weight in re.findall(r'\{"name":"([^"]+)","weight":(-?[\d.]+)\}', m.group(3)):
-            om = _OPT_RE.match(name.strip())
+            om = _OPT_RE.match(name.strip()) or _FOREIGN_OPT_RE.match(name.strip()) or _FOREIGN_CODE_RE.match(name.strip())
             if om and float(weight) < 0:  # 음수 비중 = 매도 포지션
                 under, mult, confirmed = classify_option(name)
                 out["opt_positions"].append({
-                    "name": name.strip(), "expiry": om.group("expiry"),
+                    "name": name.strip(), "expiry": om.groupdict().get("expiry"),
                     "strike": float(om.group("strike")),
                     "premium_weight": float(weight),  # 프리미엄 평가액/순자산 %
                     "contracts": None,  # to-plus 미제공
@@ -259,28 +344,51 @@ def parse_toplus_product(html_text):
 
 
 def calc_notional_ratio(positions, underlying_price, denominator_won,
-                        denominator_basis="순자산총액"):
+                        denominator_basis="순자산총액", fx_usdkrw=None,
+                        index_prices=None, stock_prices=None):
     """명목 매도비중(%)과 계산 근거. 계약수가 하나라도 없으면 None.
 
     비중 = sum(|계약수| x 승수 x 기초가격) / 분모(원) x 100
     분모는 계약수 기준과 같아야 한다: PDF(1CU) 계약수면 분모는
     1CU 가치(PDF 평가금액 합계), 전체 보유 계약수면 순자산총액.
+    해외 옵션은 승수가 USD 기준이라 기초가격(USD 지수/주가)에
+    환율(fx_usdkrw)을 곱한다. XSP 기초가격은 S&P500/10.
+    필요한 가격·환율이 없으면 추정하지 않고 None + 사유를 남긴다.
     """
     basis = {"formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
              "underlying_price": underlying_price,
+             "fx_usdkrw": fx_usdkrw,
+             "index_prices": index_prices,
              "denominator_won": denominator_won,
              "denominator_basis": denominator_basis, "positions": positions}
     if not positions:
-        basis["missing"] = "콜옵션 포지션 없음"
+        basis["missing"] = "콜옵션 포지션 없음 (합성형이거나 PDF에 옵션 미보유)"
         return None, basis
     if any(p.get("contracts") is None for p in positions):
         basis["missing"] = "계약수 미제공 (to-plus 구성종목은 종목명·비중만 제공)"
         return None, basis
-    if not underlying_price or not denominator_won:
-        basis["missing"] = "기초가격 또는 분모 없음"
+    if not denominator_won:
+        basis["missing"] = "분모 없음"
         return None, basis
-    notional = sum(abs(p["contracts"]) * p["multiplier"] * underlying_price
-                   for p in positions)
+    index_prices = index_prices or {}
+    stock_prices = stock_prices or {}
+    notional = 0.0
+    for pos in positions:
+        under = pos.get("underlying")
+        if under in (None, "KOSPI200"):
+            price, fx = underlying_price, 1
+        elif under in ("SP500", "NASDAQ100"):
+            price, fx = index_prices.get(under), fx_usdkrw
+        elif under == "XSP":
+            sp = index_prices.get("SP500")
+            price, fx = (sp / 10 if sp else None), fx_usdkrw
+        else:  # 해외 개별주식 옵션 (underlying=티커)
+            price, fx = stock_prices.get(under), fx_usdkrw
+        if not price or not fx:
+            basis["missing"] = f"기초가격 또는 환율 없음 ({pos['name']})"
+            return None, basis
+        pos["underlying_price_used"] = price
+        notional += abs(pos["contracts"]) * pos["multiplier"] * price * fx
     basis["notional_won"] = round(notional)
     return round(notional / denominator_won * 100, 2), basis
 
@@ -385,11 +493,12 @@ def parse_naver_component(rows):
         cu_value += eval_a
         base_date = row.get("referenceDate") or base_date
         name = str(row.get("componentName") or "").strip()
-        om = _OPT_RE.match(name)
-        if om and qty < 0:  # 음수 수량 = 매도 포지션
+        om = (_OPT_RE.match(name) or _FOREIGN_OPT_RE.match(name)
+              or _FOREIGN_CODE_RE.match(name))
+        if om and qty < 0 and "현금" not in name:  # 음수 수량 = 매도 포지션
             under, mult, confirmed = classify_option(name)
             positions.append({
-                "name": name, "expiry": om.group("expiry"),
+                "name": name, "expiry": om.groupdict().get("expiry"),
                 "strike": float(om.group("strike")),
                 "contracts": qty,  # 1CU 기준 계약수 (매도 음수)
                 "eval_won": eval_a,
@@ -501,16 +610,44 @@ def parse_chart_rows(payload):
     return [uniq[d] for d in sorted(uniq)]
 
 
-def fetch_chart_history(kind, code):
-    """kind: 'item' | 'index'. 주봉(약 110주) — 12M/YTD 계산용."""
+def fetch_chart_history(kind, code, foreign=False):
+    """kind: 'item' | 'index'. 주봉(약 110주) — 12M/YTD 계산용.
+    foreign=True면 chart/foreign/index/{code} (.INX, .NDX)."""
     end = datetime.now(KST)
     start = end - timedelta(days=800)
-    url = (f"{CHART_API}/{kind}/{code}?periodType=weekCandle"
+    base = "https://api.stock.naver.com/chart/foreign" if foreign else CHART_API
+    url = (f"{base}/{kind}/{code}?periodType=weekCandle"
            f"&startDateTime={start:%Y%m%d}0000&endDateTime={end:%Y%m%d}2359")
     rows = parse_chart_rows(_get_json(url))
     if not rows:
         raise RuntimeError(f"차트 데이터 없음 ({kind}/{code})")
     return rows
+
+
+def fetch_foreign_index_price(code):
+    """해외 지수 현재값 (.INX, .NDX). api.stock.naver.com/index/{code}/basic"""
+    d = _get_json(f"https://api.stock.naver.com/index/{code}/basic")
+    return float(str(d["closePrice"]).replace(",", ""))
+
+
+def fetch_usdkrw():
+    """USD/KRW 환율. open.er-api.com (일 1회 갱신, 출처·시각 반환)."""
+    d = _get_json("https://open.er-api.com/v6/latest/USD")
+    rate = (d.get("rates") or {}).get("KRW")
+    if not rate:
+        raise RuntimeError("USD/KRW 환율 없음")
+    return float(rate), d.get("time_last_update_utc")
+
+
+def fetch_us_stock_price(symbol):
+    """해외 개별주식 현재가(USD). 접미사 .O/.N/.K 순으로 시도."""
+    for code in (symbol, symbol + ".O", symbol + ".N", symbol + ".K"):
+        try:
+            d = _get_json(f"https://api.stock.naver.com/stock/{code}/basic")
+            return float(str(d["closePrice"]).replace(",", ""))
+        except Exception:  # noqa: BLE001
+            continue
+    return None
 
 
 def parse_etf_analysis(payload):
@@ -529,6 +666,9 @@ def parse_etf_analysis(payload):
         "is_annualized": False,  # TTM 실측 합산 기준
         "stock_ratio": stock_ratio,
         "listed_date": payload.get("listedDate"),
+        "deviation_rate": payload.get("deviationRate"),
+        "nav": payload.get("nav"),
+        "base_index": payload.get("etfBaseIndex"),
     }
 
 
@@ -542,7 +682,7 @@ NO_CONTRACTS_REASON = {
 
 
 def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None,
-              samsung_fid=None, issuer=None):
+              samsung_fid=None, issuer=None, index_prices=None, fx_usdkrw=None):
     """종목 1개 수집. 분배·포지션은 to-plus, 계약수는 삼성 PDF, 나머지는 m.stock."""
     basic = _get_json(f"{M_STOCK}/stock/{ticker}/basic")
     close = str(basic.get("closePrice") or "").replace(",", "")
@@ -615,9 +755,18 @@ def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None,
                 result["pdf_error"] += f" / 삼성 PDF 폴백 실패: {str(e2)[:100]}"
     if pdf is not None:
         positions = pdf["opt_positions"]
+        stock_prices = {}
+        for pos in positions:
+            under = pos.get("underlying")
+            if under and under not in ("KOSPI200", "SP500", "NASDAQ100", "XSP"):
+                price = fetch_us_stock_price(under)
+                if price:
+                    stock_prices[under] = price
         ratio, basis = calc_notional_ratio(
             positions, kospi200, pdf["cu_value_won"],
-            denominator_basis=f"1CU PDF 평가금액 합계 ({pdf_source_name})")
+            denominator_basis=f"1CU PDF 평가금액 합계 ({pdf_source_name})",
+            fx_usdkrw=fx_usdkrw, index_prices=index_prices,
+            stock_prices=stock_prices)
         basis["pdf_base_date"] = pdf["base_date"]
         basis["pdf_rows"] = pdf["rows"]
         basis["source"] = pdf_source_name
@@ -661,14 +810,30 @@ def main():
     today_str = now.strftime("%Y-%m-%d")
     previous = load_json(LATEST_PATH)
 
+    bm_by_key, index_prices = {}, {}
+    kospi200 = None
     try:
-        bm_rows = fetch_chart_history("index", "KPI200")
+        bm_by_key["KOSPI200"] = fetch_chart_history("index", "KPI200")
         kospi200 = round(float(str(
             _get_json(f"{M_STOCK}/index/KPI200/basic").get("closePrice", "")
         ).replace(",", "")), 2)
+        index_prices["KOSPI200"] = kospi200
     except Exception as e:  # noqa: BLE001
         print(f"KOSPI200 수집 실패: {e}", file=sys.stderr)
-        bm_rows, kospi200 = [], None
+        bm_by_key["KOSPI200"] = []
+    for key in ("SP500", "NASDAQ100"):
+        spec = BENCHMARKS[key]
+        try:
+            bm_by_key[key] = fetch_chart_history("index", spec["code"], foreign=True)
+            index_prices[key] = fetch_foreign_index_price(spec["code"])
+        except Exception as e:  # noqa: BLE001
+            print(f"{key} 수집 실패: {e}", file=sys.stderr)
+            bm_by_key[key] = []
+    fx_usdkrw, fx_asof = None, None
+    try:
+        fx_usdkrw, fx_asof = fetch_usdkrw()
+    except Exception as e:  # noqa: BLE001
+        print(f"환율 수집 실패: {e}", file=sys.stderr)
 
     etfs = []
     for item in MASTER:
@@ -676,11 +841,14 @@ def main():
         try:
             if kospi200 is None:
                 raise RuntimeError("KOSPI200 값 없음")
-            base.update(fetch_etf(item["ticker"], bm_rows, kospi200,
-                                  item.get("toplus_code"),
+            base.update(fetch_etf(item["ticker"], bm_by_key[item["benchmark_key"]],
+                                  kospi200, item.get("toplus_code"),
                                   samsung_fid=item.get("samsung_fid"),
-                                  issuer=item.get("issuer")))
-            base["alpha_is_reference"] = item["benchmark"] != "KOSPI200"
+                                  issuer=item.get("issuer"),
+                                  index_prices=index_prices, fx_usdkrw=fx_usdkrw))
+            base["benchmark_label"] = BENCHMARKS[item["benchmark_key"]]["label"]
+            base["alpha_is_reference"] = bool(item.get("alpha_reference")) or (
+                item["benchmark_key"] == "KOSPI200" and item["benchmark"] != "KOSPI200")
         except Exception as e:  # noqa: BLE001
             print(f"{item['ticker']} 수집 실패: {e}", file=sys.stderr)
             base["_failed"] = True
@@ -692,6 +860,10 @@ def main():
         "updated_at": now.strftime("%Y-%m-%d %H:%M KST"),
         "date": today_str,
         "kospi200": kospi200,
+        "index_prices": index_prices,
+        "fx_usdkrw": fx_usdkrw,
+        "fx_asof": fx_asof,
+        "fx_source": "open.er-api.com",
         "is_sample": False,
         "etfs": etfs,
     }
