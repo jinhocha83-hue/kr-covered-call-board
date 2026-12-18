@@ -693,6 +693,7 @@ def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None,
     # 분배 이력이 없어 가격수익률(분배 제외)이다. 화면에도 그렇게 표기한다.
     returns = calc_period_returns(price_rows, [], bm_rows)
     result = {
+        "_price_rows": price_rows,
         "now_price": int(float(close)),
         **analysis,
         "div_3m_items": [],
@@ -855,8 +856,23 @@ def main():
             base["stale_reason"] = str(e)[:200]
         etfs.append(base)
 
+    # 누적 수익률 차트용 주봉 시계열 (최근 65주, 날짜 정렬)
+    all_dates = sorted({r["date"] for e in etfs for r in e.get("_price_rows", [])}
+                       | {r["date"] for rows in bm_by_key.values() for r in rows})[-65:]
+    def _align(rows):
+        m = {r["date"]: r["close"] for r in rows}
+        return [m.get(d) for d in all_dates]
+    series = {
+        "dates": [d.strftime("%Y-%m-%d") for d in all_dates],
+        "etfs": {e["ticker"]: _align(e.get("_price_rows", [])) for e in etfs},
+        "benchmarks": {k: _align(rows) for k, rows in bm_by_key.items()},
+        "basis": "주봉 종가, 분배 제외 가격수익률",
+    }
+    for e in etfs:
+        e.pop("_price_rows", None)
     etfs, failures = merge_with_previous(etfs, previous)
     payload = {
+        "series": series,
         "updated_at": now.strftime("%Y-%m-%d %H:%M KST"),
         "date": today_str,
         "kospi200": kospi200,
