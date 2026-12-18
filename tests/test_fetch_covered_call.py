@@ -231,3 +231,39 @@ def test_parse_samsung_pdf_empty_raises():
         parse_samsung_pdf({"pdf": {"list": []}})
     with pytest.raises(ValueError):
         parse_samsung_pdf({})
+
+
+from fetch_covered_call import parse_naver_component  # noqa: E402
+
+
+def test_parse_naver_component_contracts():
+    # 475720 RISE 200위클리커버드콜 네이버 ETFComponent 축약본 (2026-12-18 실응답)
+    rows = [
+        {"componentName": "삼성전자", "cuUnitQuantity": "654.0000",
+         "evalAmount": "117066000", "referenceDate": "2026-12-18",
+         "componentIsinCode": "KR7005930003"},
+        {"componentName": "코스피위클리M C 2612W3   795.0",
+         "cuUnitQuantity": "-0.7900", "evalAmount": "-2429250",
+         "referenceDate": "2026-12-18", "componentIsinCode": "KR4BAFCB7953"},
+        {"componentName": "코스피위클리M C 2612W3   792.5",
+         "cuUnitQuantity": "-0.7900", "evalAmount": "-2616875",
+         "referenceDate": "2026-12-18", "componentIsinCode": "KR4BAFCB7920"},
+        {"componentName": "한국콜마", "cuUnitQuantity": "3.0000",
+         "evalAmount": "416100", "referenceDate": "2026-12-18",
+         "componentIsinCode": "KR7161890009"},
+    ]
+    out = parse_naver_component(rows)
+    assert out["base_date"] == "2026-12-18" and out["rows"] == 4
+    assert len(out["opt_positions"]) == 2  # 한국콜마는 옵션 아님
+    assert sum(abs(p["contracts"]) for p in out["opt_positions"]) == 1.58
+    assert all(p["multiplier"] == 250_000 for p in out["opt_positions"])
+    cu = 117066000 - 2429250 - 2616875 + 416100
+    assert out["cu_value_won"] == cu
+    ratio, basis = calc_notional_ratio(out["opt_positions"], 786.37, cu)
+    assert ratio == round(1.58 * 250_000 * 786.37 / cu * 100, 2)
+
+
+def test_parse_naver_component_empty_raises():
+    import pytest
+    with pytest.raises(ValueError):
+        parse_naver_component([])

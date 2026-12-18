@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-18 15:19 KST",
+  "updated_at": "2026-12-18 15:22 KST",
   "date": "2026-12-18",
-  "kospi200": 786.37,
+  "kospi200": 787.2,
   "is_sample": false,
   "etfs": [
     {
@@ -13,8 +13,8 @@
       "strategy": "타겟위클리",
       "target_desc": "연 15% 타겟",
       "benchmark": "KOSPI200",
-      "now_price": 14135,
-      "market_cap_eok": 50123.0,
+      "now_price": 14145,
+      "market_cap_eok": 50158.0,
       "ter_pct": 0.39,
       "ann_div_rate": 24.11,
       "ann_div_amt": 3421,
@@ -57,6 +57,7 @@
           "strike": 792.5,
           "contracts": -0.25,
           "eval_won": -828125.0,
+          "isin": "KR4BAFCB7920",
           "underlying": "KOSPI200",
           "multiplier": 250000,
           "multiplier_confirmed": true,
@@ -68,6 +69,7 @@
           "strike": 790.0,
           "contracts": -0.37,
           "eval_won": -1382875.0,
+          "isin": "KR4BAFCB7904",
           "underlying": "KOSPI200",
           "multiplier": 250000,
           "multiplier_confirmed": true,
@@ -78,29 +80,29 @@
       "net_asset_eok": 49043.0,
       "returns": {
         "1M": {
-          "etf": -4.19,
-          "bm": -4.66,
-          "alpha": 0.47
+          "etf": -4.36,
+          "bm": -4.56,
+          "alpha": 0.2
         },
         "3M": {
-          "etf": -26.49,
-          "bm": -27.87,
-          "alpha": 1.38
+          "etf": -26.62,
+          "bm": -27.8,
+          "alpha": 1.18
         },
         "6M": {
-          "etf": -45.06,
-          "bm": -46.12,
-          "alpha": 1.06
+          "etf": -45.16,
+          "bm": -46.06,
+          "alpha": 0.9
         },
         "12M": {
-          "etf": 26.8,
-          "bm": 33.75,
-          "alpha": -6.95
+          "etf": 26.58,
+          "bm": 33.89,
+          "alpha": -7.31
         },
         "YTD": {
-          "etf": 26.62,
-          "bm": 33.26,
-          "alpha": -6.64
+          "etf": 26.4,
+          "bm": 33.41,
+          "alpha": -7.01
         }
       },
       "asset_composition": [
@@ -126,9 +128,9 @@
       },
       "notional_basis": {
         "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
-        "underlying_price": 786.37,
+        "underlying_price": 787.2,
         "denominator_won": 1418076856.0,
-        "denominator_basis": "1CU PDF 평가금액 합계 (samsungfund.com)",
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
             "name": "코스피위클리M C 2612W3   792.5",
@@ -136,6 +138,7 @@
             "strike": 792.5,
             "contracts": -0.25,
             "eval_won": -828125.0,
+            "isin": "KR4BAFCB7920",
             "underlying": "KOSPI200",
             "multiplier": 250000,
             "multiplier_confirmed": true,
@@ -147,21 +150,22 @@
             "strike": 790.0,
             "contracts": -0.37,
             "eval_won": -1382875.0,
+            "isin": "KR4BAFCB7904",
             "underlying": "KOSPI200",
             "multiplier": 250000,
             "multiplier_confirmed": true,
             "premium_weight": -0.0975
           }
         ],
-        "notional_won": 121887350,
-        "pdf_base_date": "20261218",
-        "pdf_rows": 202
+        "notional_won": 122016000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 202,
+        "source": "stock.naver.com ETFComponent"
       },
       "contracts_basis": "1CU 기준 계약수 합계 (매도)",
       "pdf_source": {
-        "source": "samsungfund.com",
-        "fid": "2ETFP4",
-        "base_date": "20261218",
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
         "cu_value_won": 1418076856,
         "rows": 202
       },
@@ -206,62 +210,79 @@
       ],
       "div_3m_sum_amt": 1010.0,
       "div_3m_sum_rate": 6.0,
-      "notional_ratio": null,
-      "notional_ratio_uncertain": true,
-      "contracts": null,
+      "notional_ratio": 8.04,
+      "notional_ratio_uncertain": false,
+      "contracts": 0.06,
       "opt_details": [
-        "코스피200 C 202701   930.0 (프리미엄 비중 -0.01%, 계약수 미제공)",
-        "코스피200 C 202701   900.0 (프리미엄 비중 -0.01%, 계약수 미제공)"
+        "코스피200 C 202701   950.0 (계약수 -0.02/CU, 프리미엄 비중 -0.01%)",
+        "코스피200 C 202701   900.0 (계약수 -0.02/CU, 프리미엄 비중 -0.02%)",
+        "코스피200 C 202701   930.0 (계약수 -0.02/CU, 프리미엄 비중 -0.01%)"
       ],
       "opt_positions": [
         {
-          "name": "코스피200 C 202701   930.0",
+          "name": "코스피200 C 202701   950.0",
           "expiry": "202701",
-          "strike": 930.0,
-          "premium_weight": -0.01,
-          "contracts": null,
+          "strike": 950.0,
+          "contracts": -0.02,
+          "eval_won": -12050.0,
+          "isin": "KR4B01719503",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0082
         },
         {
           "name": "코스피200 C 202701   900.0",
           "expiry": "202701",
           "strike": 900.0,
-          "premium_weight": -0.01,
-          "contracts": null,
+          "contracts": -0.02,
+          "eval_won": -27500.0,
+          "isin": "KR4B01719008",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0187
+        },
+        {
+          "name": "코스피200 C 202701   930.0",
+          "expiry": "202701",
+          "strike": 930.0,
+          "contracts": -0.02,
+          "eval_won": -16400.0,
+          "isin": "KR4B01719305",
+          "underlying": "KOSPI200",
+          "multiplier": 250000,
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0112
         }
       ],
-      "prem_weight": -0.02,
+      "prem_weight": -0.04,
       "net_asset_eok": 22635.0,
       "returns": {
         "1M": {
-          "etf": -4.67,
-          "bm": -4.66,
+          "etf": -4.57,
+          "bm": -4.56,
           "alpha": -0.01
         },
         "3M": {
-          "etf": -27.56,
-          "bm": -27.87,
+          "etf": -27.49,
+          "bm": -27.8,
           "alpha": 0.31
         },
         "6M": {
-          "etf": -45.45,
-          "bm": -46.12,
+          "etf": -45.39,
+          "bm": -46.06,
           "alpha": 0.67
         },
         "12M": {
-          "etf": 33.16,
-          "bm": 33.75,
+          "etf": 33.3,
+          "bm": 33.89,
           "alpha": -0.59
         },
         "YTD": {
-          "etf": 31.83,
-          "bm": 33.26,
-          "alpha": -1.43
+          "etf": 31.97,
+          "bm": 33.41,
+          "alpha": -1.44
         }
       },
       "asset_composition": [
@@ -286,29 +307,59 @@
         "source": "to-plus.co.kr"
       },
       "notional_basis": {
-        "missing": "계약수 미제공 — 미래에셋 TIGER 사이트는 PDF 수량을 공개하나 해외 IP에서 403 차단 (KRX PDF는 로그인 필요)",
+        "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
+        "underlying_price": 787.2,
+        "denominator_won": 146955887.0,
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
-            "name": "코스피200 C 202701   930.0",
+            "name": "코스피200 C 202701   950.0",
             "expiry": "202701",
-            "strike": 930.0,
-            "premium_weight": -0.01,
-            "contracts": null,
+            "strike": 950.0,
+            "contracts": -0.02,
+            "eval_won": -12050.0,
+            "isin": "KR4B01719503",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0082
           },
           {
             "name": "코스피200 C 202701   900.0",
             "expiry": "202701",
             "strike": 900.0,
-            "premium_weight": -0.01,
-            "contracts": null,
+            "contracts": -0.02,
+            "eval_won": -27500.0,
+            "isin": "KR4B01719008",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0187
+          },
+          {
+            "name": "코스피200 C 202701   930.0",
+            "expiry": "202701",
+            "strike": 930.0,
+            "contracts": -0.02,
+            "eval_won": -16400.0,
+            "isin": "KR4B01719305",
+            "underlying": "KOSPI200",
+            "multiplier": 250000,
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0112
           }
-        ]
+        ],
+        "notional_won": 11808000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 96,
+        "source": "stock.naver.com ETFComponent"
+      },
+      "contracts_basis": "1CU 기준 계약수 합계 (매도)",
+      "pdf_source": {
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
+        "cu_value_won": 146955887,
+        "rows": 96
       },
       "alpha_is_reference": true,
       "stale": false
@@ -352,7 +403,7 @@
       ],
       "div_3m_sum_amt": 432.0,
       "div_3m_sum_rate": 6.3,
-      "notional_ratio": 31.88,
+      "notional_ratio": 31.91,
       "notional_ratio_uncertain": false,
       "contracts": 0.93,
       "opt_details": [
@@ -368,6 +419,7 @@
           "strike": 950.0,
           "contracts": -0.18,
           "eval_won": -108450.0,
+          "isin": "KR4B01719503",
           "underlying": "KOSPI200",
           "multiplier": 250000,
           "multiplier_confirmed": true,
@@ -379,6 +431,7 @@
           "strike": 900.0,
           "contracts": -0.26,
           "eval_won": -357500.0,
+          "isin": "KR4B01719008",
           "underlying": "KOSPI200",
           "multiplier": 250000,
           "multiplier_confirmed": true,
@@ -390,6 +443,7 @@
           "strike": 810.0,
           "contracts": -0.26,
           "eval_won": -443950.0,
+          "isin": "KR4BAFCB8100",
           "underlying": "KOSPI200",
           "multiplier": 250000,
           "multiplier_confirmed": true,
@@ -401,6 +455,7 @@
           "strike": 795.0,
           "contracts": -0.23,
           "eval_won": -707250.0,
+          "isin": "KR4BAFCB7953",
           "underlying": "KOSPI200",
           "multiplier": 250000,
           "multiplier_confirmed": true,
@@ -412,13 +467,13 @@
       "returns": {
         "1M": {
           "etf": -4.81,
-          "bm": -4.66,
-          "alpha": -0.15
+          "bm": -4.56,
+          "alpha": -0.25
         },
         "3M": {
           "etf": -27.71,
-          "bm": -27.87,
-          "alpha": 0.16
+          "bm": -27.8,
+          "alpha": 0.09
         },
         "6M": {
           "etf": null,
@@ -459,9 +514,9 @@
       },
       "notional_basis": {
         "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
-        "underlying_price": 786.37,
+        "underlying_price": 787.2,
         "denominator_won": 573478340.0,
-        "denominator_basis": "1CU PDF 평가금액 합계 (samsungfund.com)",
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
             "name": "코스피200 C 202701   950.0",
@@ -469,6 +524,7 @@
             "strike": 950.0,
             "contracts": -0.18,
             "eval_won": -108450.0,
+            "isin": "KR4B01719503",
             "underlying": "KOSPI200",
             "multiplier": 250000,
             "multiplier_confirmed": true,
@@ -480,6 +536,7 @@
             "strike": 900.0,
             "contracts": -0.26,
             "eval_won": -357500.0,
+            "isin": "KR4B01719008",
             "underlying": "KOSPI200",
             "multiplier": 250000,
             "multiplier_confirmed": true,
@@ -491,6 +548,7 @@
             "strike": 810.0,
             "contracts": -0.26,
             "eval_won": -443950.0,
+            "isin": "KR4BAFCB8100",
             "underlying": "KOSPI200",
             "multiplier": 250000,
             "multiplier_confirmed": true,
@@ -502,21 +560,22 @@
             "strike": 795.0,
             "contracts": -0.23,
             "eval_won": -707250.0,
+            "isin": "KR4BAFCB7953",
             "underlying": "KOSPI200",
             "multiplier": 250000,
             "multiplier_confirmed": true,
             "premium_weight": -0.1233
           }
         ],
-        "notional_won": 182831025,
-        "pdf_base_date": "20261218",
-        "pdf_rows": 120
+        "notional_won": 183024000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 120,
+        "source": "stock.naver.com ETFComponent"
       },
       "contracts_basis": "1CU 기준 계약수 합계 (매도)",
       "pdf_source": {
-        "source": "samsungfund.com",
-        "fid": "2ETFV8",
-        "base_date": "20261218",
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
         "cu_value_won": 573478340,
         "rows": 120
       },
@@ -532,8 +591,8 @@
       "strategy": "타겟위클리",
       "target_desc": "연 15% 타겟",
       "benchmark": "금융고배당(참고)",
-      "now_price": 9435,
-      "market_cap_eok": 7774.0,
+      "now_price": 9440,
+      "market_cap_eok": 7779.0,
       "ter_pct": 0.39,
       "ann_div_rate": 19.43,
       "ann_div_amt": 1819,
@@ -562,7 +621,7 @@
       ],
       "div_3m_sum_amt": 403.0,
       "div_3m_sum_rate": 3.79,
-      "notional_ratio": 28.48,
+      "notional_ratio": 28.51,
       "notional_ratio_uncertain": false,
       "contracts": 1.35,
       "opt_details": [
@@ -576,6 +635,7 @@
           "strike": 792.5,
           "contracts": -0.54,
           "eval_won": -1788750.0,
+          "isin": "KR4BAFCB7920",
           "underlying": "KOSPI200",
           "multiplier": 250000,
           "multiplier_confirmed": true,
@@ -587,6 +647,7 @@
           "strike": 790.0,
           "contracts": -0.81,
           "eval_won": -3027375.0,
+          "isin": "KR4BAFCB7904",
           "underlying": "KOSPI200",
           "multiplier": 250000,
           "multiplier_confirmed": true,
@@ -597,29 +658,29 @@
       "net_asset_eok": 7483.0,
       "returns": {
         "1M": {
-          "etf": -6.55,
-          "bm": -4.66,
-          "alpha": -1.89
+          "etf": -6.5,
+          "bm": -4.56,
+          "alpha": -1.94
         },
         "3M": {
-          "etf": -17.37,
-          "bm": -27.87,
-          "alpha": 10.5
+          "etf": -17.32,
+          "bm": -27.8,
+          "alpha": 10.48
         },
         "6M": {
-          "etf": -12.86,
-          "bm": -46.12,
-          "alpha": 33.26
+          "etf": -12.82,
+          "bm": -46.06,
+          "alpha": 33.24
         },
         "12M": {
-          "etf": -9.02,
-          "bm": 33.75,
-          "alpha": -42.77
+          "etf": -8.97,
+          "bm": 33.89,
+          "alpha": -42.86
         },
         "YTD": {
-          "etf": -9.56,
-          "bm": 33.26,
-          "alpha": -42.82
+          "etf": -9.51,
+          "bm": 33.41,
+          "alpha": -42.92
         }
       },
       "asset_composition": [
@@ -645,9 +706,9 @@
       },
       "notional_basis": {
         "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
-        "underlying_price": 786.37,
+        "underlying_price": 787.2,
         "denominator_won": 931763909.0,
-        "denominator_basis": "1CU PDF 평가금액 합계 (samsungfund.com)",
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
             "name": "코스피위클리M C 2612W3   792.5",
@@ -655,6 +716,7 @@
             "strike": 792.5,
             "contracts": -0.54,
             "eval_won": -1788750.0,
+            "isin": "KR4BAFCB7920",
             "underlying": "KOSPI200",
             "multiplier": 250000,
             "multiplier_confirmed": true,
@@ -666,21 +728,22 @@
             "strike": 790.0,
             "contracts": -0.81,
             "eval_won": -3027375.0,
+            "isin": "KR4BAFCB7904",
             "underlying": "KOSPI200",
             "multiplier": 250000,
             "multiplier_confirmed": true,
             "premium_weight": -0.3249
           }
         ],
-        "notional_won": 265399875,
-        "pdf_base_date": "20261218",
-        "pdf_rows": 14
+        "notional_won": 265680000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 14,
+        "source": "stock.naver.com ETFComponent"
       },
       "contracts_basis": "1CU 기준 계약수 합계 (매도)",
       "pdf_source": {
-        "source": "samsungfund.com",
-        "fid": "2ETFP1",
-        "base_date": "20261218",
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
         "cu_value_won": 931763909,
         "rows": 14
       },
@@ -695,8 +758,8 @@
       "strategy": "고정위클리",
       "target_desc": "100% 내외 고정",
       "benchmark": "KOSPI200",
-      "now_price": 8960,
-      "market_cap_eok": 6559.0,
+      "now_price": 8975,
+      "market_cap_eok": 6570.0,
       "ter_pct": 0.3,
       "ann_div_rate": 29.08,
       "ann_div_amt": 2607,
@@ -725,62 +788,66 @@
       ],
       "div_3m_sum_amt": 600.0,
       "div_3m_sum_rate": 5.65,
-      "notional_ratio": null,
-      "notional_ratio_uncertain": true,
-      "contracts": null,
+      "notional_ratio": 66.59,
+      "notional_ratio_uncertain": false,
+      "contracts": 1.58,
       "opt_details": [
-        "코스피위클리M C 2612W3   795.0 (프리미엄 비중 -0.54%, 계약수 미제공)",
-        "코스피위클리M C 2612W3   792.5 (프리미엄 비중 -0.58%, 계약수 미제공)"
+        "코스피위클리M C 2612W3   795.0 (계약수 -0.79/CU, 프리미엄 비중 -0.52%)",
+        "코스피위클리M C 2612W3   792.5 (계약수 -0.79/CU, 프리미엄 비중 -0.56%)"
       ],
       "opt_positions": [
         {
           "name": "코스피위클리M C 2612W3   795.0",
           "expiry": "2612W3",
           "strike": 795.0,
-          "premium_weight": -0.54,
-          "contracts": null,
+          "contracts": -0.79,
+          "eval_won": -2429250.0,
+          "isin": "KR4BAFCB7953",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.5203
         },
         {
           "name": "코스피위클리M C 2612W3   792.5",
           "expiry": "2612W3",
           "strike": 792.5,
-          "premium_weight": -0.58,
-          "contracts": null,
+          "contracts": -0.79,
+          "eval_won": -2616875.0,
+          "isin": "KR4BAFCB7920",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.5604
         }
       ],
-      "prem_weight": -1.12,
+      "prem_weight": -1.08,
       "net_asset_eok": 6394.0,
       "returns": {
         "1M": {
-          "etf": -4.19,
-          "bm": -4.66,
-          "alpha": 0.47
+          "etf": -4.03,
+          "bm": -4.56,
+          "alpha": 0.53
         },
         "3M": {
-          "etf": -25.69,
-          "bm": -27.87,
-          "alpha": 2.18
+          "etf": -25.57,
+          "bm": -27.8,
+          "alpha": 2.23
         },
         "6M": {
-          "etf": -37.79,
-          "bm": -46.12,
-          "alpha": 8.33
+          "etf": -37.69,
+          "bm": -46.06,
+          "alpha": 8.37
         },
         "12M": {
-          "etf": 1.82,
-          "bm": 33.75,
-          "alpha": -31.93
+          "etf": 1.99,
+          "bm": 33.89,
+          "alpha": -31.9
         },
         "YTD": {
-          "etf": 1.52,
-          "bm": 33.26,
-          "alpha": -31.74
+          "etf": 1.69,
+          "bm": 33.41,
+          "alpha": -31.72
         }
       },
       "asset_composition": [
@@ -805,29 +872,47 @@
         "source": "to-plus.co.kr"
       },
       "notional_basis": {
-        "missing": "계약수 미제공 — KB RISE 사이트 해외 IP 접속 불가(타임아웃) (KRX PDF는 로그인 필요)",
+        "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
+        "underlying_price": 787.2,
+        "denominator_won": 466927677.0,
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
             "name": "코스피위클리M C 2612W3   795.0",
             "expiry": "2612W3",
             "strike": 795.0,
-            "premium_weight": -0.54,
-            "contracts": null,
+            "contracts": -0.79,
+            "eval_won": -2429250.0,
+            "isin": "KR4BAFCB7953",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.5203
           },
           {
             "name": "코스피위클리M C 2612W3   792.5",
             "expiry": "2612W3",
             "strike": 792.5,
-            "premium_weight": -0.58,
-            "contracts": null,
+            "contracts": -0.79,
+            "eval_won": -2616875.0,
+            "isin": "KR4BAFCB7920",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.5604
           }
-        ]
+        ],
+        "notional_won": 310944000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 201,
+        "source": "stock.naver.com ETFComponent"
+      },
+      "contracts_basis": "1CU 기준 계약수 합계 (매도)",
+      "pdf_source": {
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
+        "cu_value_won": 466927677,
+        "rows": 201
       },
       "alpha_is_reference": false,
       "stale": false
@@ -840,8 +925,8 @@
       "strategy": "액티브",
       "target_desc": "섹터 액티브",
       "benchmark": "반도체TOP10(참고)",
-      "now_price": 7400,
-      "market_cap_eok": 5839.0,
+      "now_price": 7410,
+      "market_cap_eok": 5846.0,
       "ter_pct": 0.45,
       "ann_div_rate": 17.58,
       "ann_div_amt": 1317,
@@ -870,62 +955,68 @@
       ],
       "div_3m_sum_amt": 399.0,
       "div_3m_sum_rate": 4.74,
-      "notional_ratio": null,
-      "notional_ratio_uncertain": true,
-      "contracts": null,
+      "notional_ratio": 14.98,
+      "notional_ratio_uncertain": false,
+      "contracts": 0.57,
       "opt_details": [
-        "코스피위클리M C 2612W3   820.0 (프리미엄 비중 -0.02%, 계약수 미제공)",
-        "코스피위클리M C 2612W3   810.0 (프리미엄 비중 -0.04%, 계약수 미제공)",
-        "코스피위클리M C 2612W3   800.0 (프리미엄 비중 -0.06%, 계약수 미제공)"
+        "코스피위클리M C 2612W3   820.0 (계약수 -0.19/CU, 프리미엄 비중 -0.03%)",
+        "코스피위클리M C 2612W3   810.0 (계약수 -0.19/CU, 프리미엄 비중 -0.04%)",
+        "코스피위클리M C 2612W3   800.0 (계약수 -0.19/CU, 프리미엄 비중 -0.06%)"
       ],
       "opt_positions": [
         {
           "name": "코스피위클리M C 2612W3   820.0",
           "expiry": "2612W3",
           "strike": 820.0,
-          "premium_weight": -0.02,
-          "contracts": null,
+          "contracts": -0.19,
+          "eval_won": -191900.0,
+          "isin": "KR4BAFCB8209",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0256
         },
         {
           "name": "코스피위클리M C 2612W3   810.0",
           "expiry": "2612W3",
           "strike": 810.0,
-          "premium_weight": -0.04,
-          "contracts": null,
+          "contracts": -0.19,
+          "eval_won": -324425.0,
+          "isin": "KR4BAFCB8100",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0433
         },
         {
           "name": "코스피위클리M C 2612W3   800.0",
           "expiry": "2612W3",
           "strike": 800.0,
-          "premium_weight": -0.06,
-          "contracts": null,
+          "contracts": -0.19,
+          "eval_won": -484500.0,
+          "isin": "KR4BAFCB8001",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0647
         }
       ],
-      "prem_weight": -0.12,
+      "prem_weight": -0.13,
       "net_asset_eok": 5704.0,
       "returns": {
         "1M": {
-          "etf": -4.42,
-          "bm": -4.66,
-          "alpha": 0.24
+          "etf": -4.29,
+          "bm": -4.56,
+          "alpha": 0.27
         },
         "3M": {
-          "etf": -31.69,
-          "bm": -27.87,
-          "alpha": -3.82
+          "etf": -31.6,
+          "bm": -27.8,
+          "alpha": -3.8
         },
         "6M": {
-          "etf": -53.24,
-          "bm": -46.12,
+          "etf": -53.18,
+          "bm": -46.06,
           "alpha": -7.12
         },
         "12M": {
@@ -961,39 +1052,59 @@
         "source": "to-plus.co.kr"
       },
       "notional_basis": {
-        "missing": "계약수 미제공 — 미래에셋 TIGER 사이트는 PDF 수량을 공개하나 해외 IP에서 403 차단 (KRX PDF는 로그인 필요)",
+        "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
+        "underlying_price": 787.2,
+        "denominator_won": 748596662.0,
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
             "name": "코스피위클리M C 2612W3   820.0",
             "expiry": "2612W3",
             "strike": 820.0,
-            "premium_weight": -0.02,
-            "contracts": null,
+            "contracts": -0.19,
+            "eval_won": -191900.0,
+            "isin": "KR4BAFCB8209",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0256
           },
           {
             "name": "코스피위클리M C 2612W3   810.0",
             "expiry": "2612W3",
             "strike": 810.0,
-            "premium_weight": -0.04,
-            "contracts": null,
+            "contracts": -0.19,
+            "eval_won": -324425.0,
+            "isin": "KR4BAFCB8100",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0433
           },
           {
             "name": "코스피위클리M C 2612W3   800.0",
             "expiry": "2612W3",
             "strike": 800.0,
-            "premium_weight": -0.06,
-            "contracts": null,
+            "contracts": -0.19,
+            "eval_won": -484500.0,
+            "isin": "KR4BAFCB8001",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0647
           }
-        ]
+        ],
+        "notional_won": 112176000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 19,
+        "source": "stock.naver.com ETFComponent"
+      },
+      "contracts_basis": "1CU 기준 계약수 합계 (매도)",
+      "pdf_source": {
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
+        "cu_value_won": 748596662,
+        "rows": 19
       },
       "alpha_is_reference": true,
       "stale": false
@@ -1006,8 +1117,8 @@
       "strategy": "고정위클리",
       "target_desc": "100% 내외 고정",
       "benchmark": "코리아밸류업(참고)",
-      "now_price": 11965,
-      "market_cap_eok": 5725.0,
+      "now_price": 11970,
+      "market_cap_eok": 5728.0,
       "ter_pct": 0.3,
       "ann_div_rate": 42.43,
       "ann_div_amt": 5055,
@@ -1036,62 +1147,66 @@
       ],
       "div_3m_sum_amt": 1295.0,
       "div_3m_sum_rate": 9.79,
-      "notional_ratio": null,
-      "notional_ratio_uncertain": true,
-      "contracts": null,
+      "notional_ratio": 29.14,
+      "notional_ratio_uncertain": false,
+      "contracts": 0.88,
       "opt_details": [
-        "코스피위클리M C 2612W3   797.5 (프리미엄 비중 -0.2%, 계약수 미제공)",
-        "코스피위클리M C 2612W3   795.0 (프리미엄 비중 -0.22%, 계약수 미제공)"
+        "코스피위클리M C 2612W3   797.5 (계약수 -0.44/CU, 프리미엄 비중 -0.2%)",
+        "코스피위클리M C 2612W3   795.0 (계약수 -0.44/CU, 프리미엄 비중 -0.23%)"
       ],
       "opt_positions": [
         {
           "name": "코스피위클리M C 2612W3   797.5",
           "expiry": "2612W3",
           "strike": 797.5,
-          "premium_weight": -0.2,
-          "contracts": null,
+          "contracts": -0.44,
+          "eval_won": -1199000.0,
+          "isin": "KR4BAFCB7979",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.2017
         },
         {
           "name": "코스피위클리M C 2612W3   795.0",
           "expiry": "2612W3",
           "strike": 795.0,
-          "premium_weight": -0.22,
-          "contracts": null,
+          "contracts": -0.44,
+          "eval_won": -1353000.0,
+          "isin": "KR4BAFCB7953",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.2276
         }
       ],
-      "prem_weight": -0.42,
+      "prem_weight": -0.43,
       "net_asset_eok": 5637.0,
       "returns": {
         "1M": {
-          "etf": -3.28,
-          "bm": -4.66,
-          "alpha": 1.38
+          "etf": -3.24,
+          "bm": -4.56,
+          "alpha": 1.32
         },
         "3M": {
-          "etf": -23.83,
-          "bm": -27.87,
-          "alpha": 4.04
+          "etf": -23.8,
+          "bm": -27.8,
+          "alpha": 4.0
         },
         "6M": {
-          "etf": -36.47,
-          "bm": -46.12,
-          "alpha": 9.65
+          "etf": -36.45,
+          "bm": -46.06,
+          "alpha": 9.61
         },
         "12M": {
-          "etf": 31.95,
-          "bm": 33.75,
-          "alpha": -1.8
+          "etf": 32.0,
+          "bm": 33.89,
+          "alpha": -1.89
         },
         "YTD": {
-          "etf": 30.25,
-          "bm": 33.26,
-          "alpha": -3.01
+          "etf": 30.31,
+          "bm": 33.41,
+          "alpha": -3.1
         }
       },
       "asset_composition": [
@@ -1116,29 +1231,47 @@
         "source": "to-plus.co.kr"
       },
       "notional_basis": {
-        "missing": "계약수 미제공 — KB RISE 사이트 해외 IP 접속 불가(타임아웃) (KRX PDF는 로그인 필요)",
+        "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
+        "underlying_price": 787.2,
+        "denominator_won": 594350235.0,
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
             "name": "코스피위클리M C 2612W3   797.5",
             "expiry": "2612W3",
             "strike": 797.5,
-            "premium_weight": -0.2,
-            "contracts": null,
+            "contracts": -0.44,
+            "eval_won": -1199000.0,
+            "isin": "KR4BAFCB7979",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.2017
           },
           {
             "name": "코스피위클리M C 2612W3   795.0",
             "expiry": "2612W3",
             "strike": 795.0,
-            "premium_weight": -0.22,
-            "contracts": null,
+            "contracts": -0.44,
+            "eval_won": -1353000.0,
+            "isin": "KR4BAFCB7953",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.2276
           }
-        ]
+        ],
+        "notional_won": 173184000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 103,
+        "source": "stock.naver.com ETFComponent"
+      },
+      "contracts_basis": "1CU 기준 계약수 합계 (매도)",
+      "pdf_source": {
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
+        "cu_value_won": 594350235,
+        "rows": 103
       },
       "alpha_is_reference": true,
       "stale": false
@@ -1151,8 +1284,8 @@
       "strategy": "타겟위클리",
       "target_desc": "연 15% 타겟",
       "benchmark": "KOSPI200",
-      "now_price": 8325,
-      "market_cap_eok": 4937.0,
+      "now_price": 8340,
+      "market_cap_eok": 4946.0,
       "ter_pct": 0.3,
       "ann_div_rate": 17.06,
       "ann_div_amt": 1428,
@@ -1181,52 +1314,56 @@
       ],
       "div_3m_sum_amt": 420.0,
       "div_3m_sum_rate": 4.26,
-      "notional_ratio": null,
-      "notional_ratio_uncertain": true,
-      "contracts": null,
+      "notional_ratio": 8.71,
+      "notional_ratio_uncertain": false,
+      "contracts": 0.37,
       "opt_details": [
-        "코스피위클리M C 2612W3   795.0 (프리미엄 비중 -0.05%, 계약수 미제공)",
-        "코스피위클리M C 2612W3   792.5 (프리미엄 비중 -0.08%, 계약수 미제공)"
+        "코스피위클리M C 2612W3   795.0 (계약수 -0.15/CU, 프리미엄 비중 -0.06%)",
+        "코스피위클리M C 2612W3   792.5 (계약수 -0.22/CU, 프리미엄 비중 -0.09%)"
       ],
       "opt_positions": [
         {
           "name": "코스피위클리M C 2612W3   795.0",
           "expiry": "2612W3",
           "strike": 795.0,
-          "premium_weight": -0.05,
-          "contracts": null,
+          "contracts": -0.15,
+          "eval_won": -461250.0,
+          "isin": "KR4BAFCB7953",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0552
         },
         {
           "name": "코스피위클리M C 2612W3   792.5",
           "expiry": "2612W3",
           "strike": 792.5,
-          "premium_weight": -0.08,
-          "contracts": null,
+          "contracts": -0.22,
+          "eval_won": -728750.0,
+          "isin": "KR4BAFCB7920",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0871
         }
       ],
-      "prem_weight": -0.13,
+      "prem_weight": -0.14,
       "net_asset_eok": 4847.0,
       "returns": {
         "1M": {
-          "etf": -4.2,
-          "bm": -4.66,
-          "alpha": 0.46
+          "etf": -4.03,
+          "bm": -4.56,
+          "alpha": 0.53
         },
         "3M": {
-          "etf": -26.7,
-          "bm": -27.87,
-          "alpha": 1.17
+          "etf": -26.57,
+          "bm": -27.8,
+          "alpha": 1.23
         },
         "6M": {
-          "etf": -45.18,
-          "bm": -46.12,
-          "alpha": 0.94
+          "etf": -45.08,
+          "bm": -46.06,
+          "alpha": 0.98
         },
         "12M": {
           "etf": null,
@@ -1261,29 +1398,47 @@
         "source": "to-plus.co.kr"
       },
       "notional_basis": {
-        "missing": "계약수 미제공 — 신한 SOL 사이트 해외 IP 접속 불가 (KRX PDF는 로그인 필요)",
+        "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
+        "underlying_price": 787.2,
+        "denominator_won": 836302948.0,
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
             "name": "코스피위클리M C 2612W3   795.0",
             "expiry": "2612W3",
             "strike": 795.0,
-            "premium_weight": -0.05,
-            "contracts": null,
+            "contracts": -0.15,
+            "eval_won": -461250.0,
+            "isin": "KR4BAFCB7953",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0552
           },
           {
             "name": "코스피위클리M C 2612W3   792.5",
             "expiry": "2612W3",
             "strike": 792.5,
-            "premium_weight": -0.08,
-            "contracts": null,
+            "contracts": -0.22,
+            "eval_won": -728750.0,
+            "isin": "KR4BAFCB7920",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0871
           }
-        ]
+        ],
+        "notional_won": 72816000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 202,
+        "source": "stock.naver.com ETFComponent"
+      },
+      "contracts_basis": "1CU 기준 계약수 합계 (매도)",
+      "pdf_source": {
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
+        "cu_value_won": 836302948,
+        "rows": 202
       },
       "alpha_is_reference": false,
       "stale": false
@@ -1296,8 +1451,8 @@
       "strategy": "액티브",
       "target_desc": "액티브 조절",
       "benchmark": "KOSPI200",
-      "now_price": 8715,
-      "market_cap_eok": 4750.0,
+      "now_price": 8725,
+      "market_cap_eok": 4755.0,
       "ter_pct": 0.5,
       "ann_div_rate": 2.15,
       "ann_div_amt": 188,
@@ -1314,42 +1469,46 @@
       ],
       "div_3m_sum_amt": 188.0,
       "div_3m_sum_rate": 2.18,
-      "notional_ratio": null,
-      "notional_ratio_uncertain": true,
-      "contracts": null,
+      "notional_ratio": 8.59,
+      "notional_ratio_uncertain": false,
+      "contracts": 0.4,
       "opt_details": [
-        "코스피200 C 202701   950.0 (프리미엄 비중 -0.01%, 계약수 미제공)",
-        "코스피위클리M C 2612W3   800.0 (프리미엄 비중 -0.05%, 계약수 미제공)"
+        "코스피200 C 202701   950.0 (계약수 -0.2/CU, 프리미엄 비중 -0.01%)",
+        "코스피위클리M C 2612W3   800.0 (계약수 -0.2/CU, 프리미엄 비중 -0.06%)"
       ],
       "opt_positions": [
         {
           "name": "코스피200 C 202701   950.0",
           "expiry": "202701",
           "strike": 950.0,
-          "premium_weight": -0.01,
-          "contracts": null,
+          "contracts": -0.2,
+          "eval_won": -120500.0,
+          "isin": "KR4B01719503",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0131
         },
         {
           "name": "코스피위클리M C 2612W3   800.0",
           "expiry": "2612W3",
           "strike": 800.0,
-          "premium_weight": -0.05,
-          "contracts": null,
+          "contracts": -0.2,
+          "eval_won": -510000.0,
+          "isin": "KR4BAFCB8001",
           "underlying": "KOSPI200",
           "multiplier": 250000,
-          "multiplier_confirmed": true
+          "multiplier_confirmed": true,
+          "premium_weight": -0.0556
         }
       ],
-      "prem_weight": -0.06,
+      "prem_weight": -0.07,
       "net_asset_eok": 4895.0,
       "returns": {
         "1M": {
-          "etf": -4.99,
-          "bm": -4.66,
-          "alpha": -0.33
+          "etf": -4.88,
+          "bm": -4.56,
+          "alpha": -0.32
         },
         "3M": {
           "etf": null,
@@ -1394,29 +1553,47 @@
         "source": "to-plus.co.kr"
       },
       "notional_basis": {
-        "missing": "계약수 미제공 — 미래에셋 TIGER 사이트는 PDF 수량을 공개하나 해외 IP에서 403 차단 (KRX PDF는 로그인 필요)",
+        "formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
+        "underlying_price": 787.2,
+        "denominator_won": 916675992.0,
+        "denominator_basis": "1CU PDF 평가금액 합계 (stock.naver.com ETFComponent)",
         "positions": [
           {
             "name": "코스피200 C 202701   950.0",
             "expiry": "202701",
             "strike": 950.0,
-            "premium_weight": -0.01,
-            "contracts": null,
+            "contracts": -0.2,
+            "eval_won": -120500.0,
+            "isin": "KR4B01719503",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0131
           },
           {
             "name": "코스피위클리M C 2612W3   800.0",
             "expiry": "2612W3",
             "strike": 800.0,
-            "premium_weight": -0.05,
-            "contracts": null,
+            "contracts": -0.2,
+            "eval_won": -510000.0,
+            "isin": "KR4BAFCB8001",
             "underlying": "KOSPI200",
             "multiplier": 250000,
-            "multiplier_confirmed": true
+            "multiplier_confirmed": true,
+            "premium_weight": -0.0556
           }
-        ]
+        ],
+        "notional_won": 78720000,
+        "pdf_base_date": "2026-12-18",
+        "pdf_rows": 95,
+        "source": "stock.naver.com ETFComponent"
+      },
+      "contracts_basis": "1CU 기준 계약수 합계 (매도)",
+      "pdf_source": {
+        "source": "stock.naver.com ETFComponent",
+        "base_date": "2026-12-18",
+        "cu_value_won": 916675992,
+        "rows": 95
       },
       "alpha_is_reference": false,
       "stale": false

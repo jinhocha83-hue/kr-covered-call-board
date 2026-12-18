@@ -13,20 +13,21 @@
   상품 페이지 SSR 데이터. 최근 3개월 분배 이력, 콜옵션 매도 포지션
   (종목명·행사가·프리미엄 비중), 자산구성, 순자산 총액을 가져온다.
   단, to-plus 구성종목은 종목명과 비중(%)만 주고 수량·계약수가 없다.
-- 콜옵션 매도 계약수 (삼성 3종목만, 2026-12-18 통합): 삼성자산운용
-  samsungfund.com 의 투자종목정보(PDF) JSON API
-  (GET /api/v1/kodex/product-pdf/{fId}.do?gijunYMD=YYYY.MM.DD).
-  로그인 없이, 해외 IP(이 수집 환경)에서도 실응답을 확인했다.
-  수량(applyQ)은 1CU(설정단위) 기준 계약수(소수)이고, 분모는 전체
-  순자산이 아니라 PDF 평가금액 합계(=1CU 가치, NAV x 설정좌수와
-  0.5% 이내 일치 확인)다.
-- 나머지 6종목(미래에셋 3·KB 2·신한 1)은 계약수를 못 가져온다.
-  운용사 사이트는 PDF 수량을 공개하지만 해외 IP에서 차단/타임아웃
-  (미래에셋 403, KB·신한 접속 불가, 2026-12-18 실측)이라 GitHub
-  Actions 해외 러너에서도 같은 차단이 예상된다. KRX 정보데이터시스템
-  PDF(MDCSTAT05001)는 로그인 필요(LOGOUT 응답), SEIBro는 해외 IP
-  차단 공지, FunETF는 Cloudflare 403, ETF CHECK는 WAF 차단이었다.
-  추정하지 않고 None + 계산 근거 필드(notional_basis)에 사유를 남긴다.
+- 콜옵션 매도 계약수 (9종목 전부, 2026-12-18 통합): 네이버증권
+  ETF 구성종목(PDF) API
+  GET stock.naver.com/api/domestic/detail/{code}/ETFComponent.
+  로그인 없이, 해외 IP(이 수집 환경)에서도 9종목 전부 실응답을
+  확인했다. cuUnitQuantity=1CU(설정단위) 기준 수량(옵션은 계약수,
+  매도는 음수 소수), evalAmount=평가금액(원), referenceDate=기준일.
+  분모는 전체 순자산이 아니라 PDF 평가금액 합계(=1CU 가치)다.
+  삼성 3종목은 삼성자산운용 samsungfund.com PDF API 값과 계약수·
+  평가금액이 정확히 일치함을 대조했다 (2026-12-18).
+- 운용사 사이트 직접 수집은 해외 IP에서 차단/타임아웃이었다
+  (미래에셋 403, KB·신한 접속 불가, 2026-12-18 실측). KRX
+  정보데이터시스템 PDF(MDCSTAT05001)는 로그인 필요(LOGOUT 응답),
+  SEIBro는 해외 IP 차단 공지, FunETF는 Cloudflare 403, ETF CHECK는
+  WAF 차단이었다. 네이버 API가 막히면 삼성 3종목만 samsungfund.com
+  PDF API로 폴백하고, 나머지는 추정하지 않고 None + 사유를 남긴다.
 
 원칙
 - 수집 실패 시 기존 data/latest.json 값을 보존하고 stale 로 표시한다.
@@ -358,6 +359,71 @@ def fetch_samsung_pdf(fid, today=None):
     return parsed
 
 
+# ------------------------------------------- 네이버증권 ETF 구성종목(PDF)
+# GET stock.naver.com/api/domestic/detail/{code}/ETFComponent
+# 응답: [{componentName, cuUnitQuantity(1CU 수량, 옵션 매도는 음수),
+#         evalAmount(평가금액 원), weight(%), referenceDate, ...}]
+# 9종목 전부 해외 IP에서 실응답 확인 (2026-12-18). 삼성 3종목은
+# samsungfund.com PDF와 계약수·평가금액 일치 대조 완료.
+NAVER_COMPONENT_API = "https://stock.naver.com/api/domestic/detail"
+PDF_MAX_AGE_DAYS = 10
+
+
+def parse_naver_component(rows):
+    """네이버 ETFComponent 응답 -> 콜옵션 매도 포지션(계약수)과 1CU 가치."""
+    if not rows:
+        raise ValueError("네이버 구성종목 목록이 비어 있음")
+    cu_value = 0.0
+    positions = []
+    base_date = None
+    for row in rows:
+        try:
+            eval_a = float(str(row.get("evalAmount")).replace(",", ""))
+            qty = float(str(row.get("cuUnitQuantity")).replace(",", ""))
+        except (TypeError, ValueError):
+            continue
+        cu_value += eval_a
+        base_date = row.get("referenceDate") or base_date
+        name = str(row.get("componentName") or "").strip()
+        om = _OPT_RE.match(name)
+        if om and qty < 0:  # 음수 수량 = 매도 포지션
+            under, mult, confirmed = classify_option(name)
+            positions.append({
+                "name": name, "expiry": om.group("expiry"),
+                "strike": float(om.group("strike")),
+                "contracts": qty,  # 1CU 기준 계약수 (매도 음수)
+                "eval_won": eval_a,
+                "isin": row.get("componentIsinCode"),
+                "underlying": under, "multiplier": mult,
+                "multiplier_confirmed": confirmed})
+    if cu_value <= 0:
+        raise ValueError("네이버 PDF 평가금액 합계(1CU 가치)가 양수가 아님")
+    for pos in positions:
+        pos["premium_weight"] = round(pos["eval_won"] / cu_value * 100, 4)
+    return {"base_date": base_date, "cu_value_won": cu_value,
+            "rows": len(rows), "opt_positions": positions}
+
+
+def fetch_naver_pdf(ticker, today=None):
+    import requests
+
+    today = today or datetime.now(KST)
+    res = requests.get(
+        f"{NAVER_COMPONENT_API}/{ticker}/ETFComponent",
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                               "AppleWebKit/537.36 Chrome/130 Safari/537.36",
+                 "Referer": "https://stock.naver.com/"},
+        timeout=25)
+    res.raise_for_status()
+    parsed = parse_naver_component(res.json())
+    base = parsed["base_date"]
+    if base:
+        age = (today.date() - datetime.strptime(base, "%Y-%m-%d").date()).days
+        if age > PDF_MAX_AGE_DAYS:
+            raise ValueError(f"네이버 PDF 기준일이 {age}일 전으로 오래됨 ({base})")
+    return parsed
+
+
 def fetch_toplus(toplus_code):
     import requests
 
@@ -467,7 +533,7 @@ def parse_etf_analysis(payload):
 
 
 # 계약수를 못 가져오는 운용사의 사유 (2026-12-18 해외 IP 실측).
-# 운용사 사이트 자체는 PDF 수량을 공개하지만 해외 러너에서 차단된다.
+# (구) 운용사 직접 수집 차단 사유 — 네이버 PDF 통합 후 미사용, 기록용.
 NO_CONTRACTS_REASON = {
     "미래에셋": "계약수 미제공 — 미래에셋 TIGER 사이트는 PDF 수량을 공개하나 해외 IP에서 403 차단 (KRX PDF는 로그인 필요)",
     "KB": "계약수 미제공 — KB RISE 사이트 해외 IP 접속 불가(타임아웃) (KRX PDF는 로그인 필요)",
@@ -531,46 +597,53 @@ def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None,
         except Exception as e:  # noqa: BLE001 - to-plus 실패는 종목 전체 실패 아님
             result["toplus_error"] = str(e)[:200]
             result["opt_details"] = ["to-plus 수집 실패 — 확인 필요"]
-    # 명목 매도비중: 삼성 3종목은 운용사 PDF(1CU) 계약수로 직접 계산.
-    # 그 외 종목은 계약수 출처가 해외 러너에서 차단돼 None으로 남긴다.
-    if samsung_fid:
-        try:
-            pdf = fetch_samsung_pdf(samsung_fid)
-            positions = pdf["opt_positions"]
-            ratio, basis = calc_notional_ratio(
-                positions, kospi200, pdf["cu_value_won"],
-                denominator_basis="1CU PDF 평가금액 합계 (samsungfund.com)")
-            basis["pdf_base_date"] = pdf["base_date"]
-            basis["pdf_rows"] = pdf["rows"]
-            result.update({
-                "notional_ratio": ratio,
-                "notional_ratio_uncertain": not all(
-                    p["multiplier_confirmed"] for p in positions) if positions else True,
-                "notional_basis": basis,
-                "contracts": (round(sum(abs(p["contracts"]) for p in positions), 2)
-                              if positions else None),
-                "contracts_basis": "1CU 기준 계약수 합계 (매도)",
-                "opt_positions": positions,
-                "prem_weight": (round(sum(p["premium_weight"] for p in positions), 2)
-                                if positions else None),
-                "opt_details": [
-                    f"{p['name']} (계약수 {p['contracts']}/CU, "
-                    f"프리미엄 비중 {round(p['premium_weight'], 2)}%)"
-                    for p in positions] or ["콜옵션 포지션 확인 안 됨"],
-                "pdf_source": {"source": "samsungfund.com", "fid": samsung_fid,
-                               "base_date": pdf["base_date"],
-                               "cu_value_won": round(pdf["cu_value_won"]),
-                               "rows": pdf["rows"]},
-            })
-        except Exception as e:  # noqa: BLE001 - PDF 실패는 종목 전체 실패 아님
-            result["pdf_error"] = str(e)[:200]
-            result["notional_basis"] = {
-                "missing": f"삼성 PDF 수집 실패: {str(e)[:150]}",
-                "positions": result.get("opt_positions", [])}
+    # 명목 매도비중: 네이버 ETFComponent PDF(1CU) 계약수로 직접 계산.
+    # 네이버가 막히면 삼성 3종목만 samsungfund.com PDF로 폴백한다.
+    pdf = None
+    pdf_source_name = None
+    try:
+        pdf = fetch_naver_pdf(ticker)
+        pdf_source_name = "stock.naver.com ETFComponent"
+    except Exception as e:  # noqa: BLE001
+        result["pdf_error"] = f"네이버 PDF 수집 실패: {str(e)[:150]}"
+        if samsung_fid:
+            try:
+                pdf = fetch_samsung_pdf(samsung_fid)
+                pdf_source_name = "samsungfund.com"
+                result.pop("pdf_error", None)
+            except Exception as e2:  # noqa: BLE001
+                result["pdf_error"] += f" / 삼성 PDF 폴백 실패: {str(e2)[:100]}"
+    if pdf is not None:
+        positions = pdf["opt_positions"]
+        ratio, basis = calc_notional_ratio(
+            positions, kospi200, pdf["cu_value_won"],
+            denominator_basis=f"1CU PDF 평가금액 합계 ({pdf_source_name})")
+        basis["pdf_base_date"] = pdf["base_date"]
+        basis["pdf_rows"] = pdf["rows"]
+        basis["source"] = pdf_source_name
+        result.update({
+            "notional_ratio": ratio,
+            "notional_ratio_uncertain": not all(
+                p["multiplier_confirmed"] for p in positions) if positions else True,
+            "notional_basis": basis,
+            "contracts": (round(sum(abs(p["contracts"]) for p in positions), 2)
+                          if positions else None),
+            "contracts_basis": "1CU 기준 계약수 합계 (매도)",
+            "opt_positions": positions,
+            "prem_weight": (round(sum(p["premium_weight"] for p in positions), 2)
+                            if positions else None),
+            "opt_details": [
+                f"{p['name']} (계약수 {p['contracts']}/CU, "
+                f"프리미엄 비중 {round(p['premium_weight'], 2)}%)"
+                for p in positions] or ["콜옵션 포지션 확인 안 됨"],
+            "pdf_source": {"source": pdf_source_name,
+                           "base_date": pdf["base_date"],
+                           "cu_value_won": round(pdf["cu_value_won"]),
+                           "rows": pdf["rows"]},
+        })
     else:
         result["notional_basis"] = {
-            "missing": NO_CONTRACTS_REASON.get(
-                issuer, "계약수 미제공 (to-plus 구성종목은 종목명·비중만 제공)"),
+            "missing": result.get("pdf_error", "PDF 계약수 수집 실패"),
             "positions": result.get("opt_positions", [])}
     return result
 
