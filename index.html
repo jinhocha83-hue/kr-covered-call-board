@@ -71,11 +71,12 @@
   <div class="sample-banner" id="sampleBanner">⚠ 샘플 데이터입니다. 실데이터가 아닙니다.</div>
 
   <div class="kpis">
-    <div class="card"><div class="label" id="kpiAvgLabel">평균 콜옵션 매도비중</div><div class="value" id="kpiAvgRatio" style="color:var(--accent)">-</div><div class="note" id="kpiRatioNote">-</div></div>
-    <div class="card"><div class="label">최고 매도비중 종목</div><div class="value" id="kpiMaxRatio">-</div><div class="note" id="kpiMaxRatioName">-</div></div>
-    <div class="card"><div class="label">평균 연 분배율 (TTM 실측)</div><div class="value" id="kpiAvgDiv" style="color:var(--green)">-</div><div class="note" id="kpiMaxDivName">-</div></div>
-    <div class="card"><div class="label" id="kpiCapLabel">합산 시가총액</div><div class="value" id="kpiTotalCap">-</div><div class="note">평균 총보수 <span id="kpiAvgTer">-</span> · 순자산 아님</div></div>
+    <div class="card"><div class="label">순자산 1위</div><div class="value" id="kpiTopAsset" style="color:var(--accent)">-</div><div class="note" id="kpiTopAssetName">-</div></div>
+    <div class="card"><div class="label">연분배율 1위 (TTM)</div><div class="value" id="kpiTopDiv" style="color:var(--green)">-</div><div class="note" id="kpiTopDivName">-</div></div>
+    <div class="card"><div class="label">12개월 성과 1위 (TR, 분배 포함)</div><div class="value" id="kpiTop12M">-</div><div class="note" id="kpiTop12MName">-</div></div>
+    <div class="card"><div class="label" id="kpiTopRecentLabel">최근월 분배율 1위</div><div class="value" id="kpiTopRecent" style="color:var(--green)">-</div><div class="note" id="kpiTopRecentName">-</div></div>
   </div>
+  <p class="sub" id="kpiScope" style="margin-top:-6px"></p>
 
   <div class="controls"><span class="cap">검색</span>
     <input id="searchInput" type="search" placeholder="종목명·코드 검색" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:999px;font-size:12.5px;min-width:200px">
@@ -138,19 +139,13 @@
   <section class="panel">
     <h2>5. 월배당 시뮬레이터</h2>
     <p class="sub">과거 연분배율(TTM 실측) 기준 예상치입니다. 실제 분배금은 변동되며 원금 손실이 발생할 수 있습니다.
-    세율은 일반 15.4%, ISA 9.9%(분리과세 가정), 연금·과세이연 0%로 단순 적용했습니다.</p>
+    옵션 매도 프리미엄은 비과세이고 주식 배당 부분만 과세되는데, 종목별 과세비중 데이터가 없어 세후 계산은 하지 않고 세전 예상액만 표시합니다.</p>
     <div class="controls">
       <span class="cap">투자금액(만원)</span>
       <input id="simAmount" type="number" value="1000" min="0" step="100" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;width:120px">
-      <span class="cap">계좌</span>
-      <select id="simAccount">
-        <option value="0.154">일반 (15.4%)</option>
-        <option value="0.099">ISA (9.9%)</option>
-        <option value="0">연금·과세이연 (0%)</option>
-      </select>
     </div>
     <div class="scroll"><table class="mini">
-      <thead><tr><th>종목명</th><th class="num">연분배율(TTM)</th><th class="num">세전 월 예상</th><th class="num">세후 월 예상</th><th class="num">세후 연 예상</th></tr></thead>
+      <thead><tr><th>종목명</th><th class="num">연분배율(TTM)</th><th class="num">세전 월 예상</th><th class="num">세전 연 예상</th></tr></thead>
       <tbody id="simTableBody"></tbody>
     </table></div>
   </section>
@@ -193,7 +188,6 @@ async function init(){
     buildFilters(); buildHistorySelect(); buildCum(); renderAll();
     document.getElementById('searchInput').addEventListener('input',e=>{searchText=e.target.value.trim().toLowerCase();renderAll();});
     document.getElementById('simAmount').addEventListener('input',()=>renderSim(filtered()));
-    document.getElementById('simAccount').addEventListener('change',()=>renderSim(filtered()));
     document.getElementById('compareClose').onclick=()=>document.getElementById('compareModal').style.display='none';
     document.getElementById('footNote').textContent=
       '출처: 현재가·시가총액·총보수·연분배율(TTM)은 m.stock.naver.com, 분배 이력은 to-plus.co.kr, '+
@@ -246,19 +240,19 @@ function renderAll(){const e=filtered();renderKpis(e);renderMain(e);renderCum();
 
 function renderKpis(etfs){
   document.getElementById('title').textContent=`커버드콜 ETF ${latestData.etfs.length}선 콜옵션 매도 비중 보드`;
-  document.getElementById('kpiAvgLabel').textContent=`평균 콜옵션 매도비중 (${etfs.length}종목 중 계산 가능 ${vals(etfs,'notional_ratio').length})`;
-  document.getElementById('kpiAvgRatio').textContent=fmt(avg(vals(etfs,'notional_ratio')),1,'%');
-  document.getElementById('kpiRatioNote').textContent='합성형·시총 1,000억원 미만 제외';
-  const mx=[...etfs].filter(e=>e.notional_ratio!=null).sort((a,b)=>b.notional_ratio-a.notional_ratio)[0];
-  document.getElementById('kpiMaxRatio').textContent=mx?fmt(mx.notional_ratio,1,'%'):'-';
-  document.getElementById('kpiMaxRatioName').textContent=mx?mx.name:'-';
-  document.getElementById('kpiAvgDiv').textContent=fmt(avg(vals(etfs,'ann_div_rate')),2,'%');
-  const md=[...etfs].filter(e=>e.ann_div_rate!=null).sort((a,b)=>b.ann_div_rate-a.ann_div_rate)[0];
-  document.getElementById('kpiMaxDivName').textContent=md?`최고: ${md.name} (${fmt(md.ann_div_rate,2,'%')})`:'-';
-  document.getElementById('kpiCapLabel').textContent=`${etfs.length}종목 합산 시가총액`;
-  const caps=vals(etfs,'market_cap_eok');
-  document.getElementById('kpiTotalCap').textContent=caps.length?fmtInt(caps.reduce((s,v)=>s+v,0))+'억':'-';
-  document.getElementById('kpiAvgTer').textContent=fmt(avg(vals(etfs,'ter_pct')),2,'%');
+  document.getElementById('kpiScope').textContent=`위 1위 카드는 현재 필터·검색 적용 범위(${etfs.length}종목) 안에서 뽑았습니다. 12개월 성과는 분배 포함 TR 기준입니다.`;
+  const top=(get)=>[...etfs].map(e=>[e,get(e)]).filter(x=>x[1]!=null&&!Number.isNaN(x[1])).sort((a,b)=>b[1]-a[1])[0];
+  const set=(idV,idN,pair,fmtV,note)=>{document.getElementById(idV).textContent=pair?fmtV(pair[1]):'-';
+    document.getElementById(idN).textContent=pair?pair[0].name+(note?note(pair[0]):''):'-';};
+  set('kpiTopAsset','kpiTopAssetName',top(e=>e.net_asset_eok),v=>fmtInt(v)+'억');
+  set('kpiTopDiv','kpiTopDivName',top(e=>e.ann_div_rate),v=>fmt(v,2,'%'));
+  set('kpiTop12M','kpiTop12MName',top(e=>((e.returns||{})['12M']||{}).etf_tr),v=>fmt(v,2,'%'),
+    e=>` (PR ${fmt(((e.returns||{})['12M']||{}).etf_pr,2,'%')})`);
+  const recent=top(e=>(e.div_3m_items||[])[0]?.rate);
+  if(recent){const d=(recent[0].div_3m_items||[])[0];
+    document.getElementById('kpiTopRecentLabel').textContent=`최근월 분배율 1위 (${d&&d.date?Number(d.date.slice(5,7))+'월 기준':'최근 분배'})`;}
+  set('kpiTopRecent','kpiTopRecentName',recent,v=>fmt(v,2,'%'),
+    e=>{const d=(e.div_3m_items||[])[0];return d?` (${fmtInt(d.amount)}원)`:'';});
 }
 
 function monthLabels(etfs){
@@ -337,14 +331,13 @@ function renderCompare(){
 }
 function renderSim(etfs){
   const amt=(Number(document.getElementById('simAmount').value)||0)*10000;
-  const tax=Number(document.getElementById('simAccount').value);
   const tb=document.getElementById('simTableBody'); if(!tb)return; tb.innerHTML='';
   [...etfs].filter(e=>e.ann_div_rate!=null).sort((a,b)=>b.ann_div_rate-a.ann_div_rate).forEach(e=>{
-    const yearly=amt*e.ann_div_rate/100, after=yearly*(1-tax);
+    const yearly=amt*e.ann_div_rate/100;
     const tr=document.createElement('tr');
     tr.innerHTML=`<td>${e.name}</td><td class="num">${fmt(e.ann_div_rate,2,'%')}</td>
-      <td class="num">${fmtInt(yearly/12)}원</td><td class="num"><b>${fmtInt(after/12)}원</b></td>
-      <td class="num">${fmtInt(after)}원</td>`;
+      <td class="num"><b>${fmtInt(yearly/12)}원</b></td>
+      <td class="num">${fmtInt(yearly)}원</td>`;
     tb.appendChild(tr);
   });
 }
