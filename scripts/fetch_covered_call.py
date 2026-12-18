@@ -94,21 +94,13 @@ MASTER += [
     # S&P500
     {"ticker": "0005A0", "toplus_code": "K55105EG1950", "name": "KODEX 미국S&P500데일리커버드콜OTM", "issuer": "삼성",
      "strategy": "데일리", "target_desc": "1% OTM 데일리", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
-    {"ticker": "0089C0", "toplus_code": "K55105EH3997", "name": "KODEX 미국S&P500변동성확대시커버드콜", "issuer": "삼성",
-     "strategy": "액티브", "target_desc": "변동성 확대 시 매도", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
     {"ticker": "0138T0", "toplus_code": "K55223EP9769", "name": "RISE 미국S&P500데일리고정커버드콜", "issuer": "KB",
      "strategy": "고정데일리", "target_desc": "10% 고정 데일리", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
     {"ticker": "482730", "toplus_code": "K55301EB0231", "name": "TIGER 미국S&P500타겟데일리커버드콜", "issuer": "미래에셋",
      "strategy": "타겟데일리", "target_desc": "연 10% 타겟", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
-    {"ticker": "480030", "toplus_code": "K55101E97755", "name": "ACE 미국500데일리타겟커버드콜(합성)", "issuer": "한국투신",
-     "strategy": "타겟데일리", "target_desc": "합성", "benchmark": "미국500(참고)", "group": "S&P500", "benchmark_key": "SP500", "alpha_reference": True},
-    {"ticker": "494210", "toplus_code": "K55210EC9637", "name": "SOL 미국500타겟데일리커버드콜액티브", "issuer": "신한",
-     "strategy": "액티브", "target_desc": "퀄리티500 액티브", "benchmark": "미국500(참고)", "group": "S&P500", "benchmark_key": "SP500", "alpha_reference": True},
     {"ticker": "441640", "toplus_code": "K55105DW2744", "name": "KODEX 미국배당커버드콜액티브", "issuer": "삼성",
      "strategy": "액티브", "target_desc": "개별주식 콜 매도", "benchmark": "S&P500", "group": "S&P500", "benchmark_key": "SP500"},
     # 나스닥100
-    {"ticker": "441680", "toplus_code": "K55301DX0400", "name": "TIGER 미국나스닥100커버드콜(합성)", "issuer": "미래에셋",
-     "strategy": "합성", "target_desc": "Cboe BuyWrite 합성", "benchmark": "나스닥100", "group": "나스닥100", "benchmark_key": "NASDAQ100"},
     {"ticker": "494300", "toplus_code": "K55105EE2919", "name": "KODEX 미국나스닥100데일리커버드콜OTM", "issuer": "삼성",
      "strategy": "데일리", "target_desc": "101% 행사가 데일리", "benchmark": "나스닥100", "group": "나스닥100", "benchmark_key": "NASDAQ100"},
     {"ticker": "486290", "toplus_code": "K55301EB5578", "name": "TIGER 미국나스닥100타겟데일리커버드콜", "issuer": "미래에셋",
@@ -130,6 +122,26 @@ MASTER += [
 for _m in MASTER:
     _m.setdefault("benchmark_key", "KOSPI200")
     _m.setdefault("group", "국내")
+
+# 합성형은 유니버스에서 제외한다 (2026-12-18 사용자 지시).
+# 시가총액 1,000억원 미만 종목도 수집 시점에 보드에서 제외한다.
+MIN_MARKET_CAP_EOK = 1000
+
+
+def filter_by_market_cap(etfs, min_eok=MIN_MARKET_CAP_EOK):
+    """시총 min_eok(억원) 미만 종목 제외. 시총 미확인(None)은 제외하지 않는다
+    (수집 실패로 값을 모르는 종목을 규칙으로 지우지 않기 위함).
+    반환: (유지 목록, 제외 목록[{ticker,name,market_cap_eok}])"""
+    kept, excluded = [], []
+    for e in etfs:
+        cap = e.get("market_cap_eok")
+        if cap is not None and cap < min_eok:
+            excluded.append({"ticker": e.get("ticker"), "name": e.get("name"),
+                             "market_cap_eok": cap,
+                             "reason": f"시가총액 {cap:,.0f}억원 < {min_eok:,}억원"})
+        else:
+            kept.append(e)
+    return kept, excluded
 
 # 벤치마크 지수: 네이버 chart API. 해외는 chart/foreign/index/{code}
 # (.INX=S&P500, .NDX=나스닥100, 2026-12-18 실응답 확인).
@@ -871,7 +883,16 @@ def main():
     for e in etfs:
         e.pop("_price_rows", None)
     etfs, failures = merge_with_previous(etfs, previous)
+    etfs, excluded = filter_by_market_cap(etfs)
+    if excluded:
+        print("시총 기준 제외:", ", ".join(
+            f"{x['ticker']} {x['name']} {x['market_cap_eok']:,.0f}억" for x in excluded))
+    # series도 최종 종목만 남긴다
+    keep_tickers = {e["ticker"] for e in etfs}
+    series["etfs"] = {k: v for k, v in series["etfs"].items() if k in keep_tickers}
     payload = {
+        "excluded": excluded,
+        "min_market_cap_eok": MIN_MARKET_CAP_EOK,
         "series": series,
         "updated_at": now.strftime("%Y-%m-%d %H:%M KST"),
         "date": today_str,
@@ -891,6 +912,8 @@ def main():
         ratios = {e["ticker"]: e.get("notional_ratio") for e in etfs if not e.get("stale")}
         names = {e["ticker"]: e["name"] for e in etfs}
         history = update_history(history, today_str, ratios, names)
+        history["series"] = {k: v for k, v in history["series"].items()
+                             if k in keep_tickers}
         with open(HISTORY_PATH, "w", encoding="utf-8") as f:
             json.dump(history, f, ensure_ascii=False, indent=2)
     print(f"성공 {len(MASTER) - failures} / 실패 {failures}")
