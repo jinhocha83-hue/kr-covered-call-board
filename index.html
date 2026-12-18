@@ -77,13 +77,16 @@
     <div class="card"><div class="label" id="kpiCapLabel">합산 시가총액</div><div class="value" id="kpiTotalCap">-</div><div class="note">평균 총보수 <span id="kpiAvgTer">-</span> · 순자산 아님</div></div>
   </div>
 
+  <div class="controls"><span class="cap">검색</span>
+    <input id="searchInput" type="search" placeholder="종목명·코드 검색" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:999px;font-size:12.5px;min-width:200px">
+    <span class="muted">표 머리글을 누르면 정렬됩니다. 비교는 종목 앞 체크박스로 2~3종목 선택하세요.</span></div>
   <div class="controls" id="groupControls"><span class="cap">기초자산</span></div>
   <div class="controls" id="strategyControls"><span class="cap">전략</span></div>
 
   <section class="panel">
     <h2>1. 전 종목 비교 — 매도비중 · 분배 · 기간 수익률</h2>
-    <p class="sub">수익률 아래 작은 숫자는 기초지수 대비 Alpha(%p). †는 기초지수와 다른 지수로 비교한 참고값입니다.
-    매도비중 '?'는 승수 미확정입니다. 합성형과 시가총액 1,000억원 미만 종목은 제외했습니다.</p>
+    <p class="sub">수익률은 가격(PR), 아래 TR은 분배 합산, α는 기초지수 대비 Alpha(%p, PR 기준)입니다. TR '-'는 분배 이력 부족입니다. †는 기초지수와 다른 지수로 비교한 참고값입니다.
+    매도비중 '?'는 승수 미확정입니다. OTM은 행사가 ÷ 현재 기초지수 -1이며 만기 경과 포지션이 PDF에 남아 있으면 음수로 보일 수 있습니다. 합성형과 시가총액 1,000억원 미만 종목은 제외했습니다.</p>
     <div class="scroll"><table>
       <thead><tr id="mainHead"></tr></thead>
       <tbody id="mainTableBody"></tbody>
@@ -132,6 +135,36 @@
     </div>
   </section>
 
+  <section class="panel">
+    <h2>5. 월배당 시뮬레이터</h2>
+    <p class="sub">과거 연분배율(TTM 실측) 기준 예상치입니다. 실제 분배금은 변동되며 원금 손실이 발생할 수 있습니다.
+    세율은 일반 15.4%, ISA 9.9%(분리과세 가정), 연금·과세이연 0%로 단순 적용했습니다.</p>
+    <div class="controls">
+      <span class="cap">투자금액(만원)</span>
+      <input id="simAmount" type="number" value="1000" min="0" step="100" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;width:120px">
+      <span class="cap">계좌</span>
+      <select id="simAccount">
+        <option value="0.154">일반 (15.4%)</option>
+        <option value="0.099">ISA (9.9%)</option>
+        <option value="0">연금·과세이연 (0%)</option>
+      </select>
+    </div>
+    <div class="scroll"><table class="mini">
+      <thead><tr><th>종목명</th><th class="num">연분배율(TTM)</th><th class="num">세전 월 예상</th><th class="num">세후 월 예상</th><th class="num">세후 연 예상</th></tr></thead>
+      <tbody id="simTableBody"></tbody>
+    </table></div>
+  </section>
+
+  <div id="compareModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;overflow:auto">
+    <div style="background:#fff;max-width:860px;margin:40px auto;border-radius:14px;padding:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:0;font-size:17px">종목 비교</h2>
+        <button id="compareClose">닫기</button>
+      </div>
+      <div class="scroll" style="margin-top:12px"><table class="mini" id="compareTable"></table></div>
+    </div>
+  </div>
+
   <p class="foot" id="footNote"></p>
 </div>
 
@@ -140,6 +173,7 @@ let latestData=null, historyData=null;
 let groupFilter='ALL', strategyFilter='ALL';
 let scatter=null, capture=null, hist=null, cum=null;
 let cumPeriod='6M'; const cumSelected=new Set();
+let searchText='', sortKey=null, sortDir=-1; const compareSet=new Set();
 const GROUP_CLASS={'국내':'g-국내','S&P500':'g-SP','나스닥100':'g-NDX','배당다우존스':'g-DIV'};
 const GROUP_COLOR={'국내':'#4f46e5','S&P500':'#059669','나스닥100':'#d97706','배당다우존스':'#db2777'};
 const fmt=(v,d=1,s='')=>(v==null||Number.isNaN(v))?'-':Number(v).toFixed(d)+s;
@@ -157,6 +191,10 @@ async function init(){
       `KOSPI200 ${fmt(ip.KOSPI200??latestData.kospi200,1)} · S&P500 ${fmtInt(ip.SP500)} · 나스닥100 ${fmtInt(ip.NASDAQ100)} · USD/KRW ${fmtInt(latestData.fx_usdkrw)}`;
     if(latestData.is_sample)document.getElementById('sampleBanner').style.display='block';
     buildFilters(); buildHistorySelect(); buildCum(); renderAll();
+    document.getElementById('searchInput').addEventListener('input',e=>{searchText=e.target.value.trim().toLowerCase();renderAll();});
+    document.getElementById('simAmount').addEventListener('input',()=>renderSim(filtered()));
+    document.getElementById('simAccount').addEventListener('change',()=>renderSim(filtered()));
+    document.getElementById('compareClose').onclick=()=>document.getElementById('compareModal').style.display='none';
     document.getElementById('footNote').textContent=
       '출처: 현재가·시가총액·총보수·연분배율(TTM)은 m.stock.naver.com, 분배 이력은 to-plus.co.kr, '+
       '옵션 계약수는 네이버증권 구성종목 PDF(1CU), 해외 지수는 api.stock.naver.com, 환율은 open.er-api.com'+
@@ -190,11 +228,21 @@ function buildHistorySelect(){
   sel.addEventListener('change',renderHistory);
 }
 function filtered(){
-  return (latestData.etfs||[]).filter(e=>
+  let rows=(latestData.etfs||[]).filter(e=>
     (groupFilter==='ALL'||(e.group||'국내')===groupFilter)&&
-    (strategyFilter==='ALL'||e.strategy===strategyFilter));
+    (strategyFilter==='ALL'||e.strategy===strategyFilter)&&
+    (!searchText||e.name.toLowerCase().includes(searchText)||e.ticker.toLowerCase().includes(searchText)));
+  if(sortKey){
+    const get=e=>sortKey.startsWith('ret')?((e.returns||{})[sortKey.slice(3)]||{}).etf_pr:e[sortKey];
+    rows=[...rows].sort((a,b)=>{
+      const va=get(a),vb=get(b);
+      if(va==null)return 1; if(vb==null)return -1;
+      return (typeof va==='string'?va.localeCompare(vb):va-vb)*sortDir;
+    });
+  }
+  return rows;
 }
-function renderAll(){const e=filtered();renderKpis(e);renderMain(e);renderCum();renderGroups();renderScatter(e);renderCapture(e);renderHistory();}
+function renderAll(){const e=filtered();renderKpis(e);renderMain(e);renderCum();renderGroups();renderScatter(e);renderCapture(e);renderHistory();renderSim(e);}
 
 function renderKpis(etfs){
   document.getElementById('title').textContent=`커버드콜 ETF ${latestData.etfs.length}선 콜옵션 매도 비중 보드`;
@@ -222,11 +270,17 @@ function monthLabels(etfs){
 function renderMain(etfs){
   const months=monthLabels(latestData.etfs||[]);
   const mHead=months.map(m=>`<th class="num">${Number(m.slice(5,7))}월 분배</th>`).join('');
+  const sh=(label,key)=>`<th class="num" data-sort="${key}" style="cursor:pointer" title="정렬">${label}${sortKey===key?(sortDir<0?' ▼':' ▲'):''}</th>`;
   document.getElementById('mainHead').innerHTML=
-    `<th>종목명</th><th class="num">시가총액</th><th class="num">총보수</th>
-     <th class="num">매도비중</th>
-     ${mHead}<th class="num">연분배율</th>
-     <th class="num">1M</th><th class="num">3M</th><th class="num">6M</th><th class="num">12M</th><th class="num">YTD</th>`;
+    `<th>비교</th><th data-sort="name" style="cursor:pointer">종목명${sortKey==='name'?(sortDir<0?' ▼':' ▲'):''}</th>
+     ${sh('시가총액','market_cap_eok')}${sh('총보수','ter_pct')}${sh('매도비중','notional_ratio')}${sh('OTM','otm_pct')}
+     ${mHead}${sh('연분배율','ann_div_rate')}
+     ${sh('1M','ret1M')}${sh('3M','ret3M')}${sh('6M','ret6M')}${sh('12M','ret12M')}${sh('YTD','retYTD')}`;
+  document.querySelectorAll('#mainHead th[data-sort]').forEach(th=>th.onclick=()=>{
+    const k=th.dataset.sort;
+    if(sortKey===k)sortDir*=-1; else{sortKey=k;sortDir=k==='name'?1:-1;}
+    renderAll();
+  });
   const tb=document.getElementById('mainTableBody');tb.innerHTML='';
   etfs.forEach(e=>{
     const divByMonth={};
@@ -240,20 +294,56 @@ function renderMain(etfs){
       if(!o||o.etf==null)return '<td class="num"><span class="muted">-</span></td>';
       const cls=o.etf>=0?'up':'down';
       const a=o.alpha!=null?`<div class="alpha">α ${o.alpha>=0?'+':''}${o.alpha}%p</div>`:'';
-      return `<td class="num"><span class="${cls}">${o.etf}%</span>${a}</td>`;
+      const tr=o.etf_tr!=null?`<div class="alpha">TR ${o.etf_tr}%</div>`:'<div class="alpha">TR -</div>';
+      return `<td class="num"><span class="${cls}">${o.etf}%</span>${tr}${a}</td>`;
     };
     const tr=document.createElement('tr');
     tr.innerHTML=`
+      <td><input type="checkbox" class="cmp" data-ticker="${e.ticker}" ${compareSet.has(e.ticker)?'checked':''}></td>
       <td class="name"><b>${e.name}</b>${e.alpha_is_reference?' †':''}
         ${e.stale?' <span style="color:#b45309;font-size:11px;font-weight:700">이전 값</span>':''}
         <div class="muted">${e.ticker} · ${fmtInt(e.now_price)}원 · ${e.benchmark_label||e.benchmark||''} 대비</div></td>
       <td class="num"><b>${fmtInt(e.market_cap_eok)}억</b></td>
       <td class="num">${fmt(e.ter_pct,2,'%')}</td>
       <td class="num"><span class="ratio">${fmt(e.notional_ratio,1,'%')}</span>${e.notional_ratio_uncertain&&e.notional_ratio!=null?' ?':''}
-        <div class="alpha">${e.contracts!=null?fmt(e.contracts,2)+'계약/CU':'계약수 없음'}</div></td>
+        <div class="alpha">${e.contracts!=null?fmt(e.contracts,2)+'계약/CU':'계약수 없음'}${!e.notional_ratio&&e.prev_notional_ratio?`<br>전일 ${fmt(e.prev_notional_ratio,1,'%')} (${e.prev_notional_date||''})`:''}</div></td>
+      <td class="num">${fmt(e.otm_pct,2,'%')}</td>
       ${divCells}
       <td class="num"><b style="color:var(--green)">${fmt(e.ann_div_rate,2,'%')}</b></td>
       ${['1M','3M','6M','12M','YTD'].map(ret).join('')}`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('.cmp').forEach(c=>c.onchange=()=>{
+    if(c.checked){ if(compareSet.size>=3){c.checked=false;alert('비교는 최대 3종목까지 선택할 수 있습니다.');return;} compareSet.add(c.dataset.ticker); }
+    else compareSet.delete(c.dataset.ticker);
+    if(compareSet.size>=2)renderCompare();
+  });
+}
+function renderCompare(){
+  const rows=(latestData.etfs||[]).filter(e=>compareSet.has(e.ticker));
+  const item=(label,f)=>`<tr><th>${label}</th>${rows.map(e=>`<td class="num">${f(e)}</td>`).join('')}</tr>`;
+  const ret=(e,p)=>{const o=(e.returns||{})[p]||{};return o.etf_pr==null?'-':`${o.etf_pr}% / TR ${o.etf_tr==null?'-':o.etf_tr+'%'}`;};
+  document.getElementById('compareTable').innerHTML=
+    `<thead><tr><th>항목</th>${rows.map(e=>`<th class="num">${e.name}<div class="muted">${e.ticker}</div></th>`).join('')}</tr></thead><tbody>`+
+    item('시가총액',e=>fmtInt(e.market_cap_eok)+'억')+
+    item('총보수',e=>fmt(e.ter_pct,2,'%'))+
+    item('매도비중',e=>fmt(e.notional_ratio,1,'%'))+
+    item('OTM 괴리율',e=>fmt(e.otm_pct,2,'%'))+
+    item('연분배율(TTM)',e=>fmt(e.ann_div_rate,2,'%'))+
+    ['1M','3M','6M','12M','YTD'].map(p=>item(p+' PR/TR',e=>ret(e,p))).join('')+
+    '</tbody>';
+  document.getElementById('compareModal').style.display='block';
+}
+function renderSim(etfs){
+  const amt=(Number(document.getElementById('simAmount').value)||0)*10000;
+  const tax=Number(document.getElementById('simAccount').value);
+  const tb=document.getElementById('simTableBody'); if(!tb)return; tb.innerHTML='';
+  [...etfs].filter(e=>e.ann_div_rate!=null).sort((a,b)=>b.ann_div_rate-a.ann_div_rate).forEach(e=>{
+    const yearly=amt*e.ann_div_rate/100, after=yearly*(1-tax);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${e.name}</td><td class="num">${fmt(e.ann_div_rate,2,'%')}</td>
+      <td class="num">${fmtInt(yearly/12)}원</td><td class="num"><b>${fmtInt(after/12)}원</b></td>
+      <td class="num">${fmtInt(after)}원</td>`;
     tb.appendChild(tr);
   });
 }
