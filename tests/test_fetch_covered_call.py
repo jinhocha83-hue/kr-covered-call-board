@@ -308,3 +308,24 @@ def test_parse_naver_component_foreign_and_cash_excluded():
     out = parse_naver_component(rows)
     assert len(out["opt_positions"]) == 1
     assert out["opt_positions"][0]["underlying"] == "SP500"
+
+
+from fetch_covered_call import MASTER, filter_by_market_cap  # noqa: E402
+
+
+def test_universe_excludes_synthetic():
+    tickers = {m["ticker"] for m in MASTER}
+    assert not tickers & {"0089C0", "480030", "494210", "441680"}
+    assert all("합성" not in m["name"] for m in MASTER)
+
+
+def test_filter_by_market_cap_1000_eok():
+    etfs = [
+        {"ticker": "A", "name": "a", "market_cap_eok": 999.9},
+        {"ticker": "B", "name": "b", "market_cap_eok": 1000.0},
+        {"ticker": "C", "name": "c", "market_cap_eok": None},
+        {"ticker": "D", "name": "d", "market_cap_eok": 1502.0},
+    ]
+    kept, excluded = filter_by_market_cap(etfs)
+    assert [e["ticker"] for e in kept] == ["B", "C", "D"]  # 경계 1,000억은 유지
+    assert [x["ticker"] for x in excluded] == ["A"]
