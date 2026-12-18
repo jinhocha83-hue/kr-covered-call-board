@@ -163,16 +163,71 @@ def test_parse_toplus_product():
     assert out["div_history"][0]["amount"] == 312.0
     assert out["net_asset_eok"] == 49043.0
     assert len(out["opt_positions"]) == 2
-    mini, regular = out["opt_positions"]
-    assert mini["multiplier"] == 50_000 and mini["contracts"] is None
+    weekly, regular = out["opt_positions"]
+    # 위클리M은 미니가 아니라 월요일 만기 위클리 — 승수 250,000원
+    assert weekly["multiplier"] == 250_000 and weekly["contracts"] is None
     assert regular["multiplier"] == 250_000 and regular["strike"] == 930.0
 
 
 def test_calc_notional_ratio_requires_contracts():
     pos = [{"name": "코스피위클리M C 2612W3 792.5", "contracts": None,
-            "multiplier": 50_000}]
-    ratio, basis = calc_notional_ratio(pos, 787.63, 49043.0)
+            "multiplier": 250_000}]
+    ratio, basis = calc_notional_ratio(pos, 785.36, 1_418_076_856)
     assert ratio is None and "계약수" in basis["missing"]
-    pos[0]["contracts"] = -1000
-    ratio, basis = calc_notional_ratio(pos, 787.63, 49043.0)
-    assert ratio == 0.8  # 1000*50000*787.63 / (49043억) * 100
+    # 498400 실데이터 (2026-12-18 삼성 PDF): 계약수 합계 0.62/CU,
+    # 1CU 가치 1,418,076,856원, KOSPI200 785.36 -> 8.58%
+    pos = [
+        {"name": "코스피위클리M C 2612W3 792.5", "contracts": -0.25,
+         "multiplier": 250_000},
+        {"name": "코스피위클리M C 2612W3 790.0", "contracts": -0.37,
+         "multiplier": 250_000},
+    ]
+    ratio, basis = calc_notional_ratio(
+        pos, 785.36, 1_418_076_856,
+        denominator_basis="1CU PDF 평가금액 합계 (samsungfund.com)")
+    assert ratio == 8.58
+    assert basis["denominator_won"] == 1_418_076_856
+
+
+from fetch_covered_call import classify_option, parse_samsung_pdf  # noqa: E402
+
+
+def test_classify_option_weekly_m_is_not_mini():
+    # M = Monday 만기 위클리옵션, 승수는 월물과 같은 250,000원
+    assert classify_option("코스피위클리M C 2612W3 792.5") == ("KOSPI200", 250_000, True)
+    assert classify_option("코스피위클리T C 2612W4 792.5") == ("KOSPI200", 250_000, True)
+    assert classify_option("코스피200 C 202701 930.0") == ("KOSPI200", 250_000, True)
+    assert classify_option("미니코스피200 C 202701 930.0") == ("KOSPI200", 50_000, True)
+    assert classify_option("삼성전자 C 202701 200000")[2] is False
+
+
+def test_parse_samsung_pdf_cu_basis():
+    # 498400 삼성 PDF 응답 축약본 (2026-12-18 실응답 값)
+    payload = {"pdf": {"gijunYMD": "20261218", "totalCnt": "202", "list": [
+        {"secNm": "원화예금", "applyQ": "5759331", "evalA": "5759331",
+         "ratio": None, "itmNo": "KRD010010001"},
+        {"secNm": "삼성전자", "applyQ": "2148", "evalA": "384492000",
+         "ratio": "27.14", "itmNo": "005930"},
+        {"secNm": "코스피위클리M C 2612W3   792.5", "applyQ": "-0.25",
+         "evalA": "-828125", "ratio": "0.06", "itmNo": "KR4BAFCB7920"},
+        {"secNm": "코스피위클리M C 2612W3   790.0", "applyQ": "-0.37",
+         "evalA": "-1382875", "ratio": "0.1", "itmNo": "KR4BAFCB7904"},
+    ]}}
+    out = parse_samsung_pdf(payload)
+    assert out["base_date"] == "20261218" and out["rows"] == 4
+    # 분모는 전체 순자산이 아니라 PDF 평가금액 합계 = 1CU 가치
+    assert out["cu_value_won"] == 5759331 + 384492000 - 828125 - 1382875
+    assert [p["contracts"] for p in out["opt_positions"]] == [-0.25, -0.37]
+    assert all(p["multiplier"] == 250_000 for p in out["opt_positions"])
+    # 프리미엄 비중은 1CU 가치 기준 (삼성 ratio 0.06/0.10과 부호·크기 정합)
+    assert out["opt_positions"][0]["premium_weight"] < 0
+    assert abs(out["opt_positions"][0]["premium_weight"]) < 0.3
+
+
+def test_parse_samsung_pdf_empty_raises():
+    import pytest
+
+    with pytest.raises(ValueError):
+        parse_samsung_pdf({"pdf": {"list": []}})
+    with pytest.raises(ValueError):
+        parse_samsung_pdf({})

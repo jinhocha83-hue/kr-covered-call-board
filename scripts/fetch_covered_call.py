@@ -12,10 +12,21 @@
 - 분배 이력·구성종목(PDF): to-plus.co.kr(한국투자신탁운용 투자플러스 TO+)
   상품 페이지 SSR 데이터. 최근 3개월 분배 이력, 콜옵션 매도 포지션
   (종목명·행사가·프리미엄 비중), 자산구성, 순자산 총액을 가져온다.
-- 못 가져오는 항목: 콜옵션 매도 계약수. to-plus 구성종목은 종목명과
-  비중(%)만 주고 수량·계약수가 없어 명목 매도비중
-  (계약수 x 승수 x 기초가격 / 순자산)을 계산할 수 없다. 추정하지 않고
-  None + 계산 근거 필드(notional_basis)에 부족한 항목을 남긴다.
+  단, to-plus 구성종목은 종목명과 비중(%)만 주고 수량·계약수가 없다.
+- 콜옵션 매도 계약수 (삼성 3종목만, 2026-12-18 통합): 삼성자산운용
+  samsungfund.com 의 투자종목정보(PDF) JSON API
+  (GET /api/v1/kodex/product-pdf/{fId}.do?gijunYMD=YYYY.MM.DD).
+  로그인 없이, 해외 IP(이 수집 환경)에서도 실응답을 확인했다.
+  수량(applyQ)은 1CU(설정단위) 기준 계약수(소수)이고, 분모는 전체
+  순자산이 아니라 PDF 평가금액 합계(=1CU 가치, NAV x 설정좌수와
+  0.5% 이내 일치 확인)다.
+- 나머지 6종목(미래에셋 3·KB 2·신한 1)은 계약수를 못 가져온다.
+  운용사 사이트는 PDF 수량을 공개하지만 해외 IP에서 차단/타임아웃
+  (미래에셋 403, KB·신한 접속 불가, 2026-12-18 실측)이라 GitHub
+  Actions 해외 러너에서도 같은 차단이 예상된다. KRX 정보데이터시스템
+  PDF(MDCSTAT05001)는 로그인 필요(LOGOUT 응답), SEIBro는 해외 IP
+  차단 공지, FunETF는 Cloudflare 403, ETF CHECK는 WAF 차단이었다.
+  추정하지 않고 None + 계산 근거 필드(notional_basis)에 사유를 남긴다.
 
 원칙
 - 수집 실패 시 기존 data/latest.json 값을 보존하고 stale 로 표시한다.
@@ -47,14 +58,16 @@ HEADERS = {
 
 # 종목코드 9개 — 상장 여부는 README의 '확인 필요' 항목 참조.
 # benchmark: 기초지수. KOSPI200 이 아닌 종목의 Alpha 는 '참고 비교'다.
+# samsung_fid: samsungfund.com 상품 ID (PDF 계약수 조회용, 삼성 3종목만).
+# 2026-12-18 product-document API srchVal 검색으로 확인.
 MASTER = [
-    {"ticker": "498400", "toplus_code": "K55105EG3659", "name": "KODEX 200타겟위클리커버드콜", "issuer": "삼성",
+    {"ticker": "498400", "toplus_code": "K55105EG3659", "samsung_fid": "2ETFP4", "name": "KODEX 200타겟위클리커버드콜", "issuer": "삼성",
      "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "KOSPI200"},
     {"ticker": "472150", "toplus_code": "K55301DY9046", "name": "TIGER 배당커버드콜액티브", "issuer": "미래에셋",
      "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "배당지수(참고)"},
-    {"ticker": "0219E0", "toplus_code": "K55105EX2080", "name": "KODEX 200커버드콜액티브", "issuer": "삼성",
+    {"ticker": "0219E0", "toplus_code": "K55105EX2080", "samsung_fid": "2ETFV8", "name": "KODEX 200커버드콜액티브", "issuer": "삼성",
      "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "KOSPI200"},
-    {"ticker": "498410", "toplus_code": "K55105EF7263", "name": "KODEX 금융고배당TOP10타겟위클리커버드콜", "issuer": "삼성",
+    {"ticker": "498410", "toplus_code": "K55105EF7263", "samsung_fid": "2ETFP1", "name": "KODEX 금융고배당TOP10타겟위클리커버드콜", "issuer": "삼성",
      "strategy": "타겟위클리", "target_desc": "연 15% 타겟", "benchmark": "금융고배당(참고)"},
     {"ticker": "475720", "toplus_code": "K55223E88442", "name": "RISE 200위클리커버드콜", "issuer": "KB",
      "strategy": "고정위클리", "target_desc": "100% 내외 고정", "benchmark": "KOSPI200"},
@@ -68,9 +81,16 @@ MASTER = [
      "strategy": "액티브", "target_desc": "액티브 조절", "benchmark": "KOSPI200"},
 ]
 
-# 옵션 승수 가정 (확인 필요)
-# - KOSPI200 옵션: 계약당 250,000원 × 지수 (표준 규격)
-# - 미니 KOSPI200 옵션: 계약당 50,000원 × 지수
+# 옵션 승수 (2026-12-18 KRX 상품명세로 재확인)
+# - KOSPI200 옵션 월물·위클리 모두 계약당 250,000원 × 지수.
+#   종목명의 '코스피위클리M'은 미니가 아니라 월요일 만기 위클리옵션
+#   (M=Monday, 목요일 만기는 위클리T)이며 거래승수는 월물과 같은
+#   250,000원이다. 기존 코드가 위클리M을 미니(50,000원)로 잘못
+#   분류하던 것을 바로잡았다. 실데이터 대조: 498400 PDF에서
+#   위클리M 792.5 콜 평가금액 -828,125원 / 계약수 0.25 / 250,000
+#   = 프리미엄 13.25pt로, 행사가·지수 수준과 정합한다
+#   (50,000원이면 66.25pt로 비현실적).
+# - 미니 KOSPI200 옵션(종목명에 '미니'): 계약당 50,000원 × 지수
 # - 개별주식 옵션: 승수는 종목·시장별로 다르다. 여기서는 10주로 가정하지만
 #   이는 확인되지 않은 가정이며, 개별주식 콜이 포함된 종목은
 #   notional_ratio_uncertain=True 로 표시한다. 실제 승수는 KRX 상품 규격으로
@@ -157,7 +177,8 @@ def option_notional(name, qty, kospi200_val, stock_price_map):
     upper = name.upper()
     if "미니" in name or "MINI" in upper:
         return abs_q * MINI_KOSPI200_MULTIPLIER * kospi200_val, False
-    if "코스피200" in name or "KOSPI200" in upper or "200" in name:
+    # 코스피위클리M/T(월·목 만기 위클리)도 승수 250,000원 (미니 아님)
+    if "코스피" in name or "KOSPI200" in upper or "200" in name:
         return abs_q * KOSPI200_MULTIPLIER * kospi200_val, False
     price = next((p for s, p in stock_price_map.items() if s in name), None)
     if price is None:
@@ -179,13 +200,15 @@ _OPT_RE = re.compile(r"^(?P<under>\S+)\s+C\s+(?P<expiry>\S+)\s+(?P<strike>[\d.]+
 def classify_option(name):
     """콜옵션 종목명 -> (기초자산, 승수, 승수확정여부). 모르면 (None, None, False).
 
-    - 코스피위클리M: 미니 코스피200 위클리 옵션, 승수 50,000원
-    - 코스피200: 코스피200 옵션, 승수 250,000원
+    - 코스피위클리M/T: 월·목 만기 코스피200 위클리옵션, 승수 250,000원
+      (M은 미니가 아니라 Monday. KRX 상품명세 확인, 2026-12-18)
+    - 코스피200: 코스피200 옵션 월물, 승수 250,000원
+    - 미니코스피200: 미니 옵션, 승수 50,000원
     - 개별주식: 승수는 종목별로 달라 가정값(10주)이며 확정 아님
     """
-    if "위클리M" in name or "미니" in name:
+    if "미니" in name:
         return "KOSPI200", MINI_KOSPI200_MULTIPLIER, True
-    if "코스피200" in name or "KOSPI200" in name.upper():
+    if "코스피" in name or "KOSPI200" in name.upper():
         return "KOSPI200", KOSPI200_MULTIPLIER, True
     return None, SINGLE_STOCK_OPTION_MULTIPLIER, False
 
@@ -234,26 +257,105 @@ def parse_toplus_product(html_text):
     return out
 
 
-def calc_notional_ratio(positions, underlying_price, denominator_eok):
+def calc_notional_ratio(positions, underlying_price, denominator_won,
+                        denominator_basis="순자산총액"):
     """명목 매도비중(%)과 계산 근거. 계약수가 하나라도 없으면 None.
 
-    비중 = sum(|계약수| x 승수 x 기초가격) / (순자산 억원 x 1e8) x 100
+    비중 = sum(|계약수| x 승수 x 기초가격) / 분모(원) x 100
+    분모는 계약수 기준과 같아야 한다: PDF(1CU) 계약수면 분모는
+    1CU 가치(PDF 평가금액 합계), 전체 보유 계약수면 순자산총액.
     """
-    basis = {"formula": "sum(|contracts|*multiplier*underlying_price)/net_asset*100",
+    basis = {"formula": "sum(|contracts|*multiplier*underlying_price)/denominator*100",
              "underlying_price": underlying_price,
-             "denominator_eok": denominator_eok, "positions": positions}
+             "denominator_won": denominator_won,
+             "denominator_basis": denominator_basis, "positions": positions}
     if not positions:
         basis["missing"] = "콜옵션 포지션 없음"
         return None, basis
     if any(p.get("contracts") is None for p in positions):
         basis["missing"] = "계약수 미제공 (to-plus 구성종목은 종목명·비중만 제공)"
         return None, basis
-    if not underlying_price or not denominator_eok:
-        basis["missing"] = "기초가격 또는 분모(순자산) 없음"
+    if not underlying_price or not denominator_won:
+        basis["missing"] = "기초가격 또는 분모 없음"
         return None, basis
     notional = sum(abs(p["contracts"]) * p["multiplier"] * underlying_price
                    for p in positions)
-    return round(notional / (denominator_eok * 1e8) * 100, 2), basis
+    basis["notional_won"] = round(notional)
+    return round(notional / denominator_won * 100, 2), basis
+
+
+# ------------------------------------------------- 삼성자산운용 PDF (계약수)
+# GET samsungfund.com/api/v1/kodex/product-pdf/{fId}.do?gijunYMD=YYYY.MM.DD
+# 응답: {"pdf": {"gijunYMD": "20261218", "totalCnt": "202", "list": [
+#   {"secNm": "코스피위클리M C 2612W3   792.5", "applyQ": "-0.25",
+#    "evalA": "-828125", "ratio": "0.06", "itmNo": "KR4BAFCB7920"}, ...]}}
+# applyQ=1CU 기준 수량(옵션은 계약수, 매도는 음수), evalA=평가금액(원),
+# ratio=비중(%) 절댓값(소수 2자리 반올림). 휴일 날짜를 넣어도 직전
+# 영업일 데이터가 gijunYMD에 실제 기준일로 돌아온다 (2026-12-18 확인).
+SAMSUNG_PDF_API = "https://www.samsungfund.com/api/v1/kodex/product-pdf"
+# PDF 기준일이 이보다 오래되면 낡은 값으로 보고 계산하지 않는다
+SAMSUNG_PDF_MAX_AGE_DAYS = 10
+
+
+def parse_samsung_pdf(payload):
+    """삼성 PDF JSON -> 콜옵션 매도 포지션(계약수 포함)과 1CU 가치.
+
+    반환: {"base_date": "YYYYMMDD", "cu_value_won": float,
+           "rows": int, "opt_positions": [...]}
+    """
+    pdf = (payload or {}).get("pdf") or {}
+    rows = pdf.get("list") or []
+    if not rows:
+        raise ValueError("삼성 PDF 목록이 비어 있음")
+    cu_value = 0.0
+    positions = []
+    for row in rows:
+        try:
+            eval_a = float(str(row.get("evalA")).replace(",", ""))
+            qty = float(str(row.get("applyQ")).replace(",", ""))
+        except (TypeError, ValueError):
+            continue
+        cu_value += eval_a
+        name = str(row.get("secNm") or "").strip()
+        om = _OPT_RE.match(name)
+        if om and qty < 0:  # 음수 수량 = 매도 포지션
+            under, mult, confirmed = classify_option(name)
+            positions.append({
+                "name": name, "expiry": om.group("expiry"),
+                "strike": float(om.group("strike")),
+                "contracts": qty,  # 1CU 기준 계약수 (매도 음수)
+                "eval_won": eval_a,
+                "underlying": under, "multiplier": mult,
+                "multiplier_confirmed": confirmed})
+    if cu_value <= 0:
+        raise ValueError("삼성 PDF 평가금액 합계(1CU 가치)가 양수가 아님")
+    for p in positions:
+        # 프리미엄 비중은 같은 PDF의 1CU 가치로 나눠 계산 (to-plus의
+        # 2자리 절삭값보다 정밀하고 분모 기준이 계약수와 일치)
+        p["premium_weight"] = round(p["eval_won"] / cu_value * 100, 4)
+    return {"base_date": pdf.get("gijunYMD"), "cu_value_won": cu_value,
+            "rows": len(rows), "opt_positions": positions}
+
+
+def fetch_samsung_pdf(fid, today=None):
+    import requests
+
+    today = today or datetime.now(KST)
+    res = requests.get(
+        f"{SAMSUNG_PDF_API}/{fid}.do",
+        params={"gijunYMD": today.strftime("%Y.%m.%d")},
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                               "AppleWebKit/537.36 Chrome/130 Safari/537.36",
+                 "Referer": f"https://www.samsungfund.com/etf/product/view.do?id={fid}"},
+        timeout=25)
+    res.raise_for_status()
+    parsed = parse_samsung_pdf(res.json())
+    base = parsed["base_date"]
+    if base:
+        age = (today.date() - datetime.strptime(base, "%Y%m%d").date()).days
+        if age > SAMSUNG_PDF_MAX_AGE_DAYS:
+            raise ValueError(f"삼성 PDF 기준일이 {age}일 전으로 오래됨 ({base})")
+    return parsed
 
 
 def fetch_toplus(toplus_code):
@@ -364,8 +466,18 @@ def parse_etf_analysis(payload):
     }
 
 
-def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None):
-    """종목 1개 수집. 분배 이력·옵션 포지션은 to-plus, 나머지는 m.stock."""
+# 계약수를 못 가져오는 운용사의 사유 (2026-12-18 해외 IP 실측).
+# 운용사 사이트 자체는 PDF 수량을 공개하지만 해외 러너에서 차단된다.
+NO_CONTRACTS_REASON = {
+    "미래에셋": "계약수 미제공 — 미래에셋 TIGER 사이트는 PDF 수량을 공개하나 해외 IP에서 403 차단 (KRX PDF는 로그인 필요)",
+    "KB": "계약수 미제공 — KB RISE 사이트 해외 IP 접속 불가(타임아웃) (KRX PDF는 로그인 필요)",
+    "신한": "계약수 미제공 — 신한 SOL 사이트 해외 IP 접속 불가 (KRX PDF는 로그인 필요)",
+}
+
+
+def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None,
+              samsung_fid=None, issuer=None):
+    """종목 1개 수집. 분배·포지션은 to-plus, 계약수는 삼성 PDF, 나머지는 m.stock."""
     basic = _get_json(f"{M_STOCK}/stock/{ticker}/basic")
     close = str(basic.get("closePrice") or "").replace(",", "")
     if not close:
@@ -401,11 +513,7 @@ def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None):
                 result["div_3m_sum_amt"] = sum(d["amount"] for d in recent3)
                 result["div_3m_sum_rate"] = round(sum(d["rate"] for d in recent3), 2)
             positions = tp["opt_positions"]
-            ratio, basis = calc_notional_ratio(
-                positions, kospi200, tp["net_asset_eok"])
             result.update({
-                "notional_ratio": ratio,
-                "notional_basis": basis,
                 "opt_positions": positions,
                 "prem_weight": (round(sum(p["premium_weight"] for p in positions), 2)
                                 if positions else None),
@@ -423,6 +531,47 @@ def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None):
         except Exception as e:  # noqa: BLE001 - to-plus 실패는 종목 전체 실패 아님
             result["toplus_error"] = str(e)[:200]
             result["opt_details"] = ["to-plus 수집 실패 — 확인 필요"]
+    # 명목 매도비중: 삼성 3종목은 운용사 PDF(1CU) 계약수로 직접 계산.
+    # 그 외 종목은 계약수 출처가 해외 러너에서 차단돼 None으로 남긴다.
+    if samsung_fid:
+        try:
+            pdf = fetch_samsung_pdf(samsung_fid)
+            positions = pdf["opt_positions"]
+            ratio, basis = calc_notional_ratio(
+                positions, kospi200, pdf["cu_value_won"],
+                denominator_basis="1CU PDF 평가금액 합계 (samsungfund.com)")
+            basis["pdf_base_date"] = pdf["base_date"]
+            basis["pdf_rows"] = pdf["rows"]
+            result.update({
+                "notional_ratio": ratio,
+                "notional_ratio_uncertain": not all(
+                    p["multiplier_confirmed"] for p in positions) if positions else True,
+                "notional_basis": basis,
+                "contracts": (round(sum(abs(p["contracts"]) for p in positions), 2)
+                              if positions else None),
+                "contracts_basis": "1CU 기준 계약수 합계 (매도)",
+                "opt_positions": positions,
+                "prem_weight": (round(sum(p["premium_weight"] for p in positions), 2)
+                                if positions else None),
+                "opt_details": [
+                    f"{p['name']} (계약수 {p['contracts']}/CU, "
+                    f"프리미엄 비중 {round(p['premium_weight'], 2)}%)"
+                    for p in positions] or ["콜옵션 포지션 확인 안 됨"],
+                "pdf_source": {"source": "samsungfund.com", "fid": samsung_fid,
+                               "base_date": pdf["base_date"],
+                               "cu_value_won": round(pdf["cu_value_won"]),
+                               "rows": pdf["rows"]},
+            })
+        except Exception as e:  # noqa: BLE001 - PDF 실패는 종목 전체 실패 아님
+            result["pdf_error"] = str(e)[:200]
+            result["notional_basis"] = {
+                "missing": f"삼성 PDF 수집 실패: {str(e)[:150]}",
+                "positions": result.get("opt_positions", [])}
+    else:
+        result["notional_basis"] = {
+            "missing": NO_CONTRACTS_REASON.get(
+                issuer, "계약수 미제공 (to-plus 구성종목은 종목명·비중만 제공)"),
+            "positions": result.get("opt_positions", [])}
     return result
 
 
@@ -454,7 +603,10 @@ def main():
         try:
             if kospi200 is None:
                 raise RuntimeError("KOSPI200 값 없음")
-            base.update(fetch_etf(item["ticker"], bm_rows, kospi200, item.get("toplus_code")))
+            base.update(fetch_etf(item["ticker"], bm_rows, kospi200,
+                                  item.get("toplus_code"),
+                                  samsung_fid=item.get("samsung_fid"),
+                                  issuer=item.get("issuer")))
             base["alpha_is_reference"] = item["benchmark"] != "KOSPI200"
         except Exception as e:  # noqa: BLE001
             print(f"{item['ticker']} 수집 실패: {e}", file=sys.stderr)

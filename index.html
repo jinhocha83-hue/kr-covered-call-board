@@ -54,7 +54,7 @@
       <span class="badge">M.STOCK API TRACKER</span>
       <span class="badge badge-gray" id="k200Badge">KOSPI 200: -</span>
       <h1>국내 커버드콜 ETF 9선 콜옵션 매도 비중 트래킹 보드</h1>
-      <p class="sub">연 분배율(TTM) · 시가총액 · 총보수 · KOSPI 200 비교 · 최근 3개월 월분배와 콜옵션 포지션은 to-plus.co.kr 기준 · 명목 매도비중은 계약수 미제공으로 확인 필요</p>
+      <p class="sub">연 분배율(TTM) · 시가총액 · 총보수 · KOSPI 200 비교 · 최근 3개월 월분배와 콜옵션 포지션은 to-plus.co.kr 기준 · 명목 매도비중은 삼성 3종목만 운용사 PDF(1CU) 계약수 기준, 나머지 6종목은 계약수 출처 해외 차단으로 확인 필요</p>
     </div>
     <div style="text-align:right">
       <div class="muted">마지막 자동 업데이트 (평일 16:10 KST)</div>
@@ -65,7 +65,7 @@
   <div class="sample-banner" id="sampleBanner">⚠ 현재 표시 중인 데이터는 화면 확인용 <b>샘플 데이터</b>입니다. 실데이터가 아닙니다. GitHub Actions 첫 실행 후 실제 수집값으로 교체됩니다.</div>
 
   <div class="kpis">
-    <div class="card"><div class="label">전체 평균 콜옵션 매도비중</div><div class="value" id="kpiAvgRatio" style="color:#4f46e5">-</div><div class="note" id="kpiStrategySplit">-</div></div>
+    <div class="card"><div class="label">평균 콜옵션 매도비중 (삼성 3종목)</div><div class="value" id="kpiAvgRatio" style="color:#4f46e5">-</div><div class="note" id="kpiStrategySplit">-</div></div>
     <div class="card"><div class="label">최고 명목 매도비중 종목</div><div class="value" id="kpiMaxRatio">-</div><div class="note" id="kpiMaxRatioName">-</div></div>
     <div class="card"><div class="label">평균 연 분배율 (연환산 추정 포함)</div><div class="value" id="kpiAvgDiv" style="color:#059669">-</div><div class="note" id="kpiMaxDivName">-</div></div>
     <div class="card"><div class="label">9종목 합산 시가총액</div><div class="value" id="kpiTotalCap">-</div><div class="note">평균 총보수 <span id="kpiAvgTer">-</span> · 순자산(AUM) 아님</div></div>
@@ -208,7 +208,7 @@ function renderMain(etfs) {
       <td class="num">${fmt(e.ter_pct,2,'%')}</td>
       <td><div style="display:flex;justify-content:space-between;width:130px;font-size:12px">
             <b style="color:#4338ca">${fmt(e.notional_ratio,1,'%')}${e.notional_ratio_uncertain ? ' ?' : ''}</b>
-            <span class="muted">${e.contracts!=null?fmtInt(e.contracts)+'계약':'계약수 미제공'}</span></div>
+            <span class="muted">${e.contracts!=null?fmt(e.contracts,2)+'계약/CU':'계약수 미제공'}</span></div>
           <div class="bar-bg"><div class="bar" style="width:${barW}%"></div></div></td>
       <td>${divHtml}</td>
       <td class="num"><b>${fmt(e.div_3m_sum_rate,2,'%')}</b></td>
