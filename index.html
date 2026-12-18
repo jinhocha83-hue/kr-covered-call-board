@@ -86,7 +86,7 @@
   <section class="panel">
     <h2>1. 전 종목 비교 — 매도비중 · 분배 · 기간 수익률</h2>
     <p class="sub">수익률은 가격(PR), 아래 TR은 분배 합산, α는 기초지수 대비 Alpha(%p, PR 기준)입니다. TR '-'는 분배 이력 부족입니다. †는 기초지수와 다른 지수로 비교한 참고값입니다.
-    매도비중 '?'는 승수 미확정입니다. OTM은 행사가 ÷ 현재 기초지수 -1이며 만기 경과 포지션이 PDF에 남아 있으면 음수로 보일 수 있습니다. 합성형과 시가총액 1,000억원 미만 종목은 제외했습니다.</p>
+    매도비중 '?'는 승수 미확정입니다. OTM 열의 ●는 행사가가 현재 기초지수보다 높은 외가격(OTM)인 경우에만 표시합니다. 합성형과 시가총액 1,000억원 미만 종목은 제외했습니다.</p>
     <div class="scroll"><table>
       <thead><tr id="mainHead"></tr></thead>
       <tbody id="mainTableBody"></tbody>
@@ -267,6 +267,7 @@ function monthLabels(etfs){
   etfs.forEach(e=>(e.div_3m_items||[]).forEach(d=>{if(d.date)months.add(d.date.slice(0,7));}));
   return [...months].sort().reverse().slice(0,3);
 }
+function otmMark(e){return (e.otm_pct!=null&&e.otm_pct>0)?'<span title="OTM" style="color:var(--accent,#4f46e5);font-size:14px">●</span>':'<span class="muted">-</span>';}
 function renderMain(etfs){
   const months=monthLabels(latestData.etfs||[]);
   const mHead=months.map(m=>`<th class="num">${Number(m.slice(5,7))}월 분배</th>`).join('');
@@ -307,7 +308,7 @@ function renderMain(etfs){
       <td class="num">${fmt(e.ter_pct,2,'%')}</td>
       <td class="num"><span class="ratio">${fmt(e.notional_ratio,1,'%')}</span>${e.notional_ratio_uncertain&&e.notional_ratio!=null?' ?':''}
         <div class="alpha">${e.contracts!=null?fmt(e.contracts,2)+'계약/CU':'계약수 없음'}${!e.notional_ratio&&e.prev_notional_ratio?`<br>전일 ${fmt(e.prev_notional_ratio,1,'%')} (${e.prev_notional_date||''})`:''}</div></td>
-      <td class="num">${fmt(e.otm_pct,2,'%')}</td>
+      <td class="num">${otmMark(e)}</td>
       ${divCells}
       <td class="num"><b style="color:var(--green)">${fmt(e.ann_div_rate,2,'%')}</b></td>
       ${['1M','3M','6M','12M','YTD'].map(ret).join('')}`;
@@ -328,7 +329,7 @@ function renderCompare(){
     item('시가총액',e=>fmtInt(e.market_cap_eok)+'억')+
     item('총보수',e=>fmt(e.ter_pct,2,'%'))+
     item('매도비중',e=>fmt(e.notional_ratio,1,'%'))+
-    item('OTM 괴리율',e=>fmt(e.otm_pct,2,'%'))+
+    item('OTM',e=>otmMark(e))+
     item('연분배율(TTM)',e=>fmt(e.ann_div_rate,2,'%'))+
     ['1M','3M','6M','12M','YTD'].map(p=>item(p+' PR/TR',e=>ret(e,p))).join('')+
     '</tbody>';
