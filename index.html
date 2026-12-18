@@ -29,7 +29,7 @@
   button{padding:6px 13px;font-size:12.5px;font-weight:700;border-radius:999px;border:1px solid var(--line);background:#fff;color:#475569;cursor:pointer}
   button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
   .scroll{overflow-x:auto;border:1px solid #eef2f7;border-radius:10px}
-  table{width:100%;border-collapse:collapse;font-size:13px;min-width:1280px}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:1080px}
   th,td{padding:8px 9px;text-align:left;border-bottom:1px solid #f1f5f9;vertical-align:middle;white-space:nowrap}
   thead th{background:#f8fafc;color:#475569;font-size:11.5px;position:sticky;top:0}
   th.num,td.num{text-align:right}
@@ -83,7 +83,7 @@
   <section class="panel">
     <h2>1. 전 종목 비교 — 매도비중 · 분배 · 기간 수익률</h2>
     <p class="sub">수익률 아래 작은 숫자는 기초지수 대비 Alpha(%p). †는 기초지수와 다른 지수로 비교한 참고값입니다.
-    매도비중 '?'는 승수 미확정, '-'는 합성형 등 PDF에 옵션 계약이 없어 계산 불가한 종목입니다.</p>
+    매도비중 '?'는 승수 미확정입니다. 합성형과 시가총액 1,000억원 미만 종목은 제외했습니다.</p>
     <div class="scroll"><table>
       <thead><tr id="mainHead"></tr></thead>
       <tbody id="mainTableBody"></tbody>
@@ -158,7 +158,7 @@ async function init(){
     if(latestData.is_sample)document.getElementById('sampleBanner').style.display='block';
     buildFilters(); buildHistorySelect(); buildCum(); renderAll();
     document.getElementById('footNote').textContent=
-      '출처: 현재가·시가총액·총보수·연분배율(TTM)·괴리율은 m.stock.naver.com, 분배 이력은 to-plus.co.kr, '+
+      '출처: 현재가·시가총액·총보수·연분배율(TTM)은 m.stock.naver.com, 분배 이력은 to-plus.co.kr, '+
       '옵션 계약수는 네이버증권 구성종목 PDF(1CU), 해외 지수는 api.stock.naver.com, 환율은 open.er-api.com'+
       (latestData.fx_asof?` (${latestData.fx_asof})`:'')+'. 배당다우존스 100 지수 시계열은 제공처가 없어 S&P500 참고 비교(†)로 표시합니다.';
   }catch(e){document.getElementById('updatedAt').textContent='초기 데이터 생성 대기 중 (Actions 실행 필요)';}
@@ -200,7 +200,7 @@ function renderKpis(etfs){
   document.getElementById('title').textContent=`커버드콜 ETF ${latestData.etfs.length}선 콜옵션 매도 비중 보드`;
   document.getElementById('kpiAvgLabel').textContent=`평균 콜옵션 매도비중 (${etfs.length}종목 중 계산 가능 ${vals(etfs,'notional_ratio').length})`;
   document.getElementById('kpiAvgRatio').textContent=fmt(avg(vals(etfs,'notional_ratio')),1,'%');
-  document.getElementById('kpiRatioNote').textContent='합성형 등 계약수 없는 종목은 평균에서 제외';
+  document.getElementById('kpiRatioNote').textContent='합성형·시총 1,000억원 미만 제외';
   const mx=[...etfs].filter(e=>e.notional_ratio!=null).sort((a,b)=>b.notional_ratio-a.notional_ratio)[0];
   document.getElementById('kpiMaxRatio').textContent=mx?fmt(mx.notional_ratio,1,'%'):'-';
   document.getElementById('kpiMaxRatioName').textContent=mx?mx.name:'-';
@@ -223,8 +223,8 @@ function renderMain(etfs){
   const months=monthLabels(latestData.etfs||[]);
   const mHead=months.map(m=>`<th class="num">${Number(m.slice(5,7))}월 분배</th>`).join('');
   document.getElementById('mainHead').innerHTML=
-    `<th>종목명</th><th>기초자산 / 전략</th><th class="num">시가총액</th><th class="num">총보수</th>
-     <th class="num">매도비중</th><th class="num">프리미엄 비중</th><th class="num">현물</th><th class="num">괴리율</th>
+    `<th>종목명</th><th class="num">시가총액</th><th class="num">총보수</th>
+     <th class="num">매도비중</th>
      ${mHead}<th class="num">연분배율</th>
      <th class="num">1M</th><th class="num">3M</th><th class="num">6M</th><th class="num">12M</th><th class="num">YTD</th>`;
   const tb=document.getElementById('mainTableBody');tb.innerHTML='';
@@ -247,15 +247,10 @@ function renderMain(etfs){
       <td class="name"><b>${e.name}</b>${e.alpha_is_reference?' †':''}
         ${e.stale?' <span style="color:#b45309;font-size:11px;font-weight:700">이전 값</span>':''}
         <div class="muted">${e.ticker} · ${fmtInt(e.now_price)}원 · ${e.benchmark_label||e.benchmark||''} 대비</div></td>
-      <td><span class="group-tag ${GROUP_CLASS[e.group||'국내']||''}">${e.group||'국내'}</span>
-        <div class="muted" style="margin-top:3px">${e.strategy} · ${e.target_desc||''}</div></td>
       <td class="num"><b>${fmtInt(e.market_cap_eok)}억</b></td>
       <td class="num">${fmt(e.ter_pct,2,'%')}</td>
       <td class="num"><span class="ratio">${fmt(e.notional_ratio,1,'%')}</span>${e.notional_ratio_uncertain&&e.notional_ratio!=null?' ?':''}
         <div class="alpha">${e.contracts!=null?fmt(e.contracts,2)+'계약/CU':'계약수 없음'}</div></td>
-      <td class="num">${fmt(e.prem_weight,2,'%')}</td>
-      <td class="num">${fmt(e.stock_ratio,1,'%')}</td>
-      <td class="num">${fmt(e.deviation_rate,2,'%')}</td>
       ${divCells}
       <td class="num"><b style="color:var(--green)">${fmt(e.ann_div_rate,2,'%')}</b></td>
       ${['1M','3M','6M','12M','YTD'].map(ret).join('')}`;
