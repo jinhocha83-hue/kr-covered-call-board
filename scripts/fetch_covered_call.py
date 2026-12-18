@@ -870,7 +870,7 @@ def main():
     # 전 종목 실패면 기존 파일을 덮지 않는다
     if failures < len(MASTER):
         with open(LATEST_PATH, "w", encoding="utf-8") as f:
-            json.dump(payload, f, ensure_ascii=False, indent=2)
+            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
         history = load_json(HISTORY_PATH) or {"dates": [], "series": {}}
         ratios = {e["ticker"]: e.get("notional_ratio") for e in etfs if not e.get("stale")}
         names = {e["ticker"]: e["name"] for e in etfs}
