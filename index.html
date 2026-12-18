@@ -16,9 +16,8 @@
   .badge{display:inline-block;padding:3px 9px;font-size:11px;font-weight:700;border-radius:999px;background:var(--accent);color:#fff;margin-right:4px}
   .badge-gray{background:#e2e8f0;color:#334155}
   .sample-banner{background:#fef9c3;border:1px solid #fde047;color:#854d0e;padding:10px 14px;border-radius:10px;font-size:13px;margin:10px 0;display:none}
-  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 14px}
-  .kpis .card{min-width:0}
-  @media(min-width:900px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0 14px}
+  @media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}}
   .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
   .card .label{font-size:12px;color:var(--muted);font-weight:600}
   .card .value{font-size:26px;font-weight:800;margin-top:3px;letter-spacing:-.02em}
@@ -44,9 +43,8 @@
   .ratio{font-size:15px;font-weight:800;color:#4338ca}
   .up{color:var(--up);font-weight:700}.down{color:var(--down);font-weight:700}
   .alpha{font-size:10.5px;color:#94a3b8}
-  .grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-  .grid2>*{min-width:0}
-  @media(min-width:1024px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .grid2{display:grid;grid-template-columns:1fr;gap:18px}
+  @media(min-width:1024px){.grid2{grid-template-columns:1fr 1fr}}
   .chart-box{height:300px}
   select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;font-weight:600;max-width:100%}
   table.mini{min-width:0}
@@ -88,7 +86,7 @@
   <section class="panel">
     <h2>1. 전 종목 비교 — 매도비중 · 분배 · 기간 수익률</h2>
     <p class="sub">수익률은 가격(PR), 아래 TR은 분배 합산, α는 기초지수 대비 Alpha(%p, PR 기준)입니다. TR '-'는 분배 이력 부족입니다. †는 기초지수와 다른 지수로 비교한 참고값입니다.
-    매도비중 '?'는 승수 미확정입니다. OTM 열의 ●는 행사가가 현재 기초지수보다 높은 외가격(OTM)인 경우에만 표시합니다. 합성형과 시가총액 1,000억원 미만 종목은 제외했습니다.</p>
+    매도비중 '?'는 승수 미확정입니다. OTM 열의 ●는 ETF명에 OTM이 붙은 종목에만 표시합니다. 합성형과 시가총액 1,000억원 미만 종목은 제외했습니다.</p>
     <div class="scroll"><table>
       <thead><tr id="mainHead"></tr></thead>
       <tbody id="mainTableBody"></tbody>
@@ -269,7 +267,7 @@ function monthLabels(etfs){
   etfs.forEach(e=>(e.div_3m_items||[]).forEach(d=>{if(d.date)months.add(d.date.slice(0,7));}));
   return [...months].sort().reverse().slice(0,3);
 }
-function otmMark(e){return (e.otm_pct!=null&&e.otm_pct>0)?'<span title="OTM" style="color:var(--accent,#4f46e5);font-size:14px">●</span>':'<span class="muted">-</span>';}
+function otmMark(e){return /OTM/i.test(e.name||'')?'<span title="OTM" style="color:var(--accent,#4f46e5);font-size:14px">●</span>':'';}
 function renderMain(etfs){
   const months=monthLabels(latestData.etfs||[]);
   const mHead=months.map(m=>`<th class="num">${Number(m.slice(5,7))}월 분배</th>`).join('');
@@ -481,64 +479,5 @@ function renderHistory(){
 }
 init();
 </script>
-<!-- ══ 전 보드 공통 하단 고정 독 (시작) ══ -->
-<style id="pickle-bottom-dock-css">
-/* ── 전 보드 공통 하단 고정 독 · 수정은 scripts/board_dock/sync_dock.py로만 ── */
-#pickle-bottom-dock{
-  --pdk-h:76px;
-  position:fixed; left:0; right:0; bottom:0; z-index:20;
-  padding:0 12px 12px; padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px));
-  pointer-events:none;
-  font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
-  -webkit-text-size-adjust:100%;
-}
-#pickle-bottom-dock .pdk-in{
-  pointer-events:auto; max-width:1000px; margin:0 auto;
-  display:flex; justify-content:center; gap:2px; padding:7px; border-radius:16px;
-  background:rgba(11,19,43,.94);
-  -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
-  box-shadow:0 20px 50px -20px rgba(11,19,43,.85), 0 0 0 1px rgba(255,255,255,.06) inset;
-  overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
-  -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain;
-}
-#pickle-bottom-dock .pdk-in::-webkit-scrollbar{display:none}
-#pickle-bottom-dock .pdk-i{
-  flex:0 1 128px; min-width:96px; display:flex; flex-direction:column; align-items:center; gap:3px;
-  padding:8px 6px; border-radius:11px; color:#93A4C4; transition:.16s;
-  text-decoration:none; border:0; background:none; box-shadow:none;
-  -webkit-tap-highlight-color:transparent;
-}
-#pickle-bottom-dock .pdk-ic{font-size:17px; line-height:1; font-style:normal}
-#pickle-bottom-dock .pdk-lb{font-size:10px; font-weight:700; letter-spacing:-.01em; white-space:nowrap; line-height:1.2}
-#pickle-bottom-dock .pdk-i:hover{background:rgba(255,255,255,.07); color:#DCE6FA}
-#pickle-bottom-dock .pdk-i.active{
-  background:linear-gradient(140deg,rgba(59,130,246,.28),rgba(20,184,166,.18));
-  color:#fff; box-shadow:inset 0 0 0 1px rgba(147,197,253,.28);
-}
-/* 독이 본문·푸터를 가리지 않도록 본문 하단 여백 확보 */
-body{padding-bottom:calc(var(--pdk-h,76px) + 26px + env(safe-area-inset-bottom, 0px));}
-/* 하단 토스트가 독에 겹치지 않도록 위로 올림 */
-#toast, .toast{bottom:calc(76px + 16px + env(safe-area-inset-bottom, 0px)) !important;}
-@media (max-width:720px){
-  #pickle-bottom-dock{padding:0 8px 8px; padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px))}
-  #pickle-bottom-dock .pdk-in{justify-content:flex-start}
-  #pickle-bottom-dock .pdk-i{flex:0 0 auto; min-width:66px; padding:7px 5px}
-  #pickle-bottom-dock .pdk-lb{font-size:9.5px}
-}
-@media print{ #pickle-bottom-dock{display:none} body{padding-bottom:0} }
-</style>
-<nav id="pickle-bottom-dock" aria-label="다른 보드 바로가기">
-  <div class="pdk-in">
-    <a class="pdk-i" href="https://jinhocha83-hue.github.io/market-briefing-board/"><span class="pdk-ic" aria-hidden="true">🌅</span><span class="pdk-lb">시황 보드</span></a>
-    <a class="pdk-i" href="https://jinhocha83-hue.github.io/seohak-top10-board/"><span class="pdk-ic" aria-hidden="true">🇺🇸</span><span class="pdk-lb">서학개미 TOP10</span></a>
-    <a class="pdk-i" href="https://jinhocha83-hue.github.io/kr-etf-board/"><span class="pdk-ic" aria-hidden="true">📊</span><span class="pdk-lb">ETF 개인순매수</span></a>
-    <a class="pdk-i" href="https://jinhocha83-hue.github.io/covered-call-board/"><span class="pdk-ic" aria-hidden="true">🛡️</span><span class="pdk-lb">커버드콜</span></a>
-    <a class="pdk-i active" href="https://jinhocha83-hue.github.io/kr-covered-call-board/" aria-current="page"><span class="pdk-ic" aria-hidden="true">📉</span><span class="pdk-lb">커버드콜 비중</span></a>
-    <a class="pdk-i" href="https://jinhocha83-hue.github.io/etf-board/"><span class="pdk-ic" aria-hidden="true">💵</span><span class="pdk-lb">머니마켓·채권</span></a>
-    <a class="pdk-i" href="https://jinhocha83-hue.github.io/kr-issuance-note-board/"><span class="pdk-ic" aria-hidden="true">🏦</span><span class="pdk-lb">발행어음</span></a>
-    <a class="pdk-i" href="https://jinhocha83-hue.github.io/seohak-top10-board/hub.html"><span class="pdk-ic" aria-hidden="true">🧭</span><span class="pdk-lb">전체 허브</span></a>
-  </div>
-</nav>
-<!-- ══ 전 보드 공통 하단 고정 독 (끝) ══ -->
 </body>
 </html>
