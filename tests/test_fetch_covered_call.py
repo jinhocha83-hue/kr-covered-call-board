@@ -267,3 +267,44 @@ def test_parse_naver_component_empty_raises():
     import pytest
     with pytest.raises(ValueError):
         parse_naver_component([])
+
+
+from fetch_covered_call import classify_option  # noqa: E402
+
+
+def test_classify_foreign_options():
+    assert classify_option("SPXW US 12/17/26 C7050 Index") == ("SP500", 100, True)
+    assert classify_option("NDXP US 12/17/26 C26520 Index") == ("NASDAQ100", 100, True)
+    assert classify_option("XSP US 12/17/26 C690") == ("XSP", 100, True)
+    assert classify_option("MPC US 12/18/26 C360 Equity") == ("MPC", 100, True)
+    under, mult, confirmed = classify_option("QHTWZ6C3 25750 INDEX")
+    assert under == "NASDAQ100" and not confirmed  # 승수 가정, 미확정 표시
+
+
+def test_calc_notional_ratio_foreign_with_fx():
+    positions = [{"name": "SPXW US 12/17/26 C7050 Index", "contracts": -1.02,
+                  "underlying": "SP500", "multiplier": 100,
+                  "multiplier_confirmed": True}]
+    ratio, basis = calc_notional_ratio(
+        positions, 786.37, 797_884_510, fx_usdkrw=1470.0,
+        index_prices={"SP500": 7196.6})
+    assert ratio == round(1.02 * 100 * 7196.6 * 1470.0 / 797_884_510 * 100, 2)
+    # 환율 없으면 추정하지 않고 None
+    ratio2, basis2 = calc_notional_ratio(
+        positions, 786.37, 797_884_510, index_prices={"SP500": 7196.6})
+    assert ratio2 is None and "환율" in basis2["missing"]
+
+
+def test_parse_naver_component_foreign_and_cash_excluded():
+    rows = [
+        {"componentName": "애플", "cuUnitQuantity": "100.0000",
+         "evalAmount": "400000000", "referenceDate": "2026-12-18"},
+        {"componentName": "SPXW US 12/17/26 C7050 Index",
+         "cuUnitQuantity": "-1.0200", "evalAmount": "-1165941",
+         "referenceDate": "2026-12-18"},
+        {"componentName": "원화현금", "cuUnitQuantity": "-1558583.0000",
+         "evalAmount": "-1558583", "referenceDate": "2026-12-18"},
+    ]
+    out = parse_naver_component(rows)
+    assert len(out["opt_positions"]) == 1
+    assert out["opt_positions"][0]["underlying"] == "SP500"
