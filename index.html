@@ -90,8 +90,24 @@
     </table></div>
   </section>
 
+
   <section class="panel">
-    <h2>2. 기초자산 그룹 비교 & 분배율 vs 매도비중</h2>
+    <h2>2. 누적 수익률 비교 — 종목 vs 기초지수</h2>
+    <p class="sub">종목을 눌러 여러 개를 겹쳐 볼 수 있습니다. 점선은 선택 종목의 기초지수(KOSPI200·S&amp;P500·나스닥100)이며,
+    배당다우존스 종목은 지수 시계열이 없어 S&amp;P500 참고선으로 표시합니다.
+    주봉 종가 기준, 분배 제외 가격수익률, 기간 시작점 0%로 정규화했습니다. 해외 지수는 달러 기준이라 환율 변동이 포함됩니다.</p>
+    <div class="controls" id="cumPeriodControls">
+      <span class="cap">기간</span>
+      <button data-cum="1M">1개월</button><button data-cum="3M">3개월</button>
+      <button data-cum="6M" class="active">6개월</button><button data-cum="12M">12개월</button>
+      <button data-cum="YTD">YTD</button>
+    </div>
+    <div class="controls" id="cumChips" style="max-height:120px;overflow-y:auto"></div>
+    <div class="chart-box" style="height:360px"><canvas id="cumChart"></canvas></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. 기초자산 그룹 비교 & 분배율 vs 매도비중</h2>
     <p class="sub">왼쪽은 그룹 평균(매도비중·연분배율·3개월 Alpha), 오른쪽은 종목별 산점도입니다.
     매도비중이 높을수록 분배 재원은 커지지만 상승 참여율은 낮아지는 상충관계를 한눈에 봅니다.</p>
     <div class="grid2">
@@ -104,7 +120,7 @@
   </section>
 
   <section class="panel">
-    <h2>3. 캡처율 & 매도비중 추이</h2>
+    <h2>4. 캡처율 & 매도비중 추이</h2>
     <p class="sub">캡처율 = 종목 6개월 수익률 ÷ 기초지수 6개월 수익률. 지수가 하락한 구간에서는 해석이 뒤집히므로
     지수 수익률 부호와 함께 보세요. 오른쪽은 선택 종목의 일간 매도비중 누적 추이(최근 90영업일)입니다.</p>
     <div class="grid2">
@@ -122,7 +138,8 @@
 <script>
 let latestData=null, historyData=null;
 let groupFilter='ALL', strategyFilter='ALL';
-let scatter=null, capture=null, hist=null;
+let scatter=null, capture=null, hist=null, cum=null;
+let cumPeriod='6M'; const cumSelected=new Set();
 const GROUP_CLASS={'국내':'g-국내','S&P500':'g-SP','나스닥100':'g-NDX','배당다우존스':'g-DIV'};
 const GROUP_COLOR={'국내':'#4f46e5','S&P500':'#059669','나스닥100':'#d97706','배당다우존스':'#db2777'};
 const fmt=(v,d=1,s='')=>(v==null||Number.isNaN(v))?'-':Number(v).toFixed(d)+s;
@@ -139,7 +156,7 @@ async function init(){
     document.getElementById('idxBadges').textContent=
       `KOSPI200 ${fmt(ip.KOSPI200??latestData.kospi200,1)} · S&P500 ${fmtInt(ip.SP500)} · 나스닥100 ${fmtInt(ip.NASDAQ100)} · USD/KRW ${fmtInt(latestData.fx_usdkrw)}`;
     if(latestData.is_sample)document.getElementById('sampleBanner').style.display='block';
-    buildFilters(); buildHistorySelect(); renderAll();
+    buildFilters(); buildHistorySelect(); buildCum(); renderAll();
     document.getElementById('footNote').textContent=
       '출처: 현재가·시가총액·총보수·연분배율(TTM)·괴리율은 m.stock.naver.com, 분배 이력은 to-plus.co.kr, '+
       '옵션 계약수는 네이버증권 구성종목 PDF(1CU), 해외 지수는 api.stock.naver.com, 환율은 open.er-api.com'+
@@ -177,7 +194,7 @@ function filtered(){
     (groupFilter==='ALL'||(e.group||'국내')===groupFilter)&&
     (strategyFilter==='ALL'||e.strategy===strategyFilter));
 }
-function renderAll(){const e=filtered();renderKpis(e);renderMain(e);renderGroups();renderScatter(e);renderCapture(e);renderHistory();}
+function renderAll(){const e=filtered();renderKpis(e);renderMain(e);renderCum();renderGroups();renderScatter(e);renderCapture(e);renderHistory();}
 
 function renderKpis(etfs){
   document.getElementById('title').textContent=`커버드콜 ETF ${latestData.etfs.length}선 콜옵션 매도 비중 보드`;
@@ -243,6 +260,67 @@ function renderMain(etfs){
       <td class="num"><b style="color:var(--green)">${fmt(e.ann_div_rate,2,'%')}</b></td>
       ${['1M','3M','6M','12M','YTD'].map(ret).join('')}`;
     tb.appendChild(tr);
+  });
+}
+
+const CUM_COLORS=['#4f46e5','#059669','#d97706','#db2777','#0284c7','#7c3aed','#dc2626','#65a30d','#0891b2','#9333ea'];
+function buildCum(){
+  const etfs=latestData.etfs||[];
+  // 기본 선택: 그룹별 첫 종목
+  const seen=new Set();
+  etfs.forEach(e=>{const g=e.group||'국내';if(!seen.has(g)){seen.add(g);cumSelected.add(e.ticker);}});
+  const box=document.getElementById('cumChips');
+  etfs.forEach(e=>{
+    const b=document.createElement('button');
+    b.textContent=e.name; b.dataset.ticker=e.ticker;
+    b.className=cumSelected.has(e.ticker)?'active':'';
+    b.onclick=()=>{
+      cumSelected.has(e.ticker)?cumSelected.delete(e.ticker):cumSelected.add(e.ticker);
+      b.classList.toggle('active'); renderCum();
+    };
+    box.appendChild(b);
+  });
+  document.querySelectorAll('#cumPeriodControls button').forEach(b=>b.onclick=()=>{
+    cumPeriod=b.dataset.cum;
+    document.querySelectorAll('#cumPeriodControls button').forEach(x=>x.classList.toggle('active',x===b));
+    renderCum();
+  });
+}
+function renderCum(){
+  const s=latestData.series;
+  if(!s||!s.dates||!s.dates.length)return;
+  const dates=s.dates.map(d=>new Date(d+'T00:00:00'));
+  const last=dates[dates.length-1];
+  const days={'1M':30,'3M':91,'6M':182,'12M':365}[cumPeriod];
+  const start=cumPeriod==='YTD'?new Date(last.getFullYear()-1,11,31):new Date(last-days*864e5);
+  let i0=dates.findIndex(d=>d>start); if(i0<0)i0=0;
+  const labels=s.dates.slice(i0);
+  const norm=arr=>{
+    const seg=(arr||[]).slice(i0);
+    const base=seg.find(v=>v!=null);
+    return seg.map(v=>(v==null||!base)?null:Math.round((v/base-1)*10000)/100);
+  };
+  const etfs=(latestData.etfs||[]).filter(e=>cumSelected.has(e.ticker));
+  const datasets=etfs.map((e,i)=>({
+    label:e.name, data:norm(s.etfs[e.ticker]),
+    borderColor:CUM_COLORS[i%CUM_COLORS.length], backgroundColor:'transparent',
+    borderWidth:2, pointRadius:0, tension:0.2, spanGaps:true}));
+  const bmKeys=[...new Set(etfs.map(e=>e.benchmark_key||'KOSPI200'))];
+  const bmLabel={KOSPI200:'KOSPI 200',SP500:'S&P 500',NASDAQ100:'나스닥 100'};
+  bmKeys.forEach(k=>{
+    const ref=etfs.some(e=>(e.benchmark_key||'KOSPI200')===k&&e.group==='배당다우존스');
+    datasets.push({label:(bmLabel[k]||k)+(ref?' (참고)':'')+' 지수', data:norm(s.benchmarks[k]),
+      borderColor:'#94a3b8', borderDash:[6,4], backgroundColor:'transparent',
+      borderWidth:1.5, pointRadius:0, tension:0.2, spanGaps:true});
+  });
+  if(cum)cum.destroy();
+  cum=new Chart(document.getElementById('cumChart'),{
+    type:'line', data:{labels,datasets},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}}},
+      scales:{y:{ticks:{callback:v=>v+'%'},grid:{color:c=>c.tick.value===0?'#94a3b8':'#eef2f7'}},
+              x:{ticks:{maxTicksLimit:8}}}}
   });
 }
 
