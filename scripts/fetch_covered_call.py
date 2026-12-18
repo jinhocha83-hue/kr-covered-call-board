@@ -186,7 +186,8 @@ def calc_period_returns(price_rows, div_rows, bm_rows):
     데이터가 부족한 기간은 None 으로 둔다 (추정으로 채우지 않음).
     """
     periods = ["1M", "3M", "6M", "12M", "YTD"]
-    empty = {p: {"etf": None, "bm": None, "alpha": None} for p in periods}
+    empty = {p: {"etf": None, "etf_pr": None, "etf_tr": None,
+                 "bm": None, "alpha": None, "alpha_tr": None} for p in periods}
     if not price_rows or not bm_rows:
         return empty
     latest_dt = price_rows[-1]["date"]
@@ -207,14 +208,20 @@ def calc_period_returns(price_rows, div_rows, bm_rows):
         past_p = [r for r in price_rows if r["date"] <= target]
         past_bm = [r for r in bm_rows if r["date"] <= target]
         if not past_p or not past_bm or past_p[-1]["close"] == 0 or past_bm[-1]["close"] == 0:
-            out[label] = {"etf": None, "bm": None, "alpha": None}
+            out[label] = dict(empty[label])
             continue
         base_dt, base_p = past_p[-1]["date"], past_p[-1]["close"]
         base_bm = past_bm[-1]["close"]
         period_div = sum(d["div"] for d in div_rows if base_dt < d["date"] <= latest_dt)
-        etf_ret = round(((latest_p + period_div - base_p) / base_p) * 100, 2)
+        pr_ret = round((latest_p / base_p - 1) * 100, 2)
+        # TR은 분배 이력이 기간 시작을 덮을 때만 산출한다.
+        # 이력 최초 기준일이 기간 시작보다 31일 넘게 늦으면 부족으로 보고 null.
+        div_covered = bool(div_rows) and min(d["date"] for d in div_rows) <= base_dt + timedelta(days=31)
+        tr_ret = round(((latest_p + period_div - base_p) / base_p) * 100, 2) if div_covered else None
         bm_ret = round(((latest_bm - base_bm) / base_bm) * 100, 2)
-        out[label] = {"etf": etf_ret, "bm": bm_ret, "alpha": round(etf_ret - bm_ret, 2)}
+        out[label] = {"etf": pr_ret, "etf_pr": pr_ret, "etf_tr": tr_ret,
+                      "bm": bm_ret, "alpha": round(pr_ret - bm_ret, 2),
+                      "alpha_tr": round(tr_ret - bm_ret, 2) if tr_ret is not None else None}
     return out
 
 
@@ -403,6 +410,34 @@ def calc_notional_ratio(positions, underlying_price, denominator_won,
         notional += abs(pos["contracts"]) * pos["multiplier"] * price * fx
     basis["notional_won"] = round(notional)
     return round(notional / denominator_won * 100, 2), basis
+
+
+def calc_otm_pct(positions, kospi200=None, index_prices=None, stock_prices=None):
+    """계약수 가중평균 행사가 OTM 괴리율(%). (행사가/기초가격-1)*100.
+    기초가격을 모르는 포지션은 제외하고, 전부 모르면 None."""
+    index_prices = index_prices or {}
+    stock_prices = stock_prices or {}
+    num = den = 0.0
+    for pos in positions or []:
+        strike, contracts = pos.get("strike"), pos.get("contracts")
+        if not strike or not contracts:
+            continue
+        under = pos.get("underlying")
+        if under in (None, "KOSPI200"):
+            price = kospi200
+        elif under in ("SP500", "NASDAQ100"):
+            price = index_prices.get(under)
+        elif under == "XSP":
+            sp = index_prices.get("SP500")
+            price = sp / 10 if sp else None
+        else:
+            price = stock_prices.get(under)
+        if not price:
+            continue
+        w = abs(contracts)
+        num += w * (strike / price - 1) * 100
+        den += w
+    return round(num / den, 2) if den else None
 
 
 # ------------------------------------------------- 삼성자산운용 PDF (계약수)
@@ -712,6 +747,7 @@ def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None,
         "div_3m_sum_amt": None,
         "div_3m_sum_rate": None,
         "notional_ratio": None,
+        "otm_pct": None,
         "notional_ratio_uncertain": True,
         "contracts": None,
         "opt_details": ["확인 필요"],
@@ -723,6 +759,16 @@ def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None,
     if toplus_code:
         try:
             tp = fetch_toplus(toplus_code)
+            result["div_history"] = tp["div_history"]
+            div_rows = []
+            for d in tp["div_history"]:
+                try:
+                    div_rows.append({"date": datetime.strptime(d["base_date"], "%Y-%m-%d"),
+                                     "div": d["amount"]})
+                except (ValueError, KeyError):
+                    continue
+            if div_rows:
+                result["returns"] = calc_period_returns(price_rows, div_rows, bm_rows)
             recent3 = tp["div_history"][:3]
             result["div_3m_items"] = [
                 {"date": d["base_date"], "pay_date": d["pay_date"],
@@ -784,6 +830,7 @@ def fetch_etf(ticker, bm_rows, kospi200=None, toplus_code=None,
         basis["pdf_rows"] = pdf["rows"]
         basis["source"] = pdf_source_name
         result.update({
+            "otm_pct": calc_otm_pct(positions, kospi200, index_prices, stock_prices),
             "notional_ratio": ratio,
             "notional_ratio_uncertain": not all(
                 p["multiplier_confirmed"] for p in positions) if positions else True,
@@ -884,6 +931,15 @@ def main():
         e.pop("_price_rows", None)
     etfs, failures = merge_with_previous(etfs, previous)
     etfs, excluded = filter_by_market_cap(etfs)
+    prev_by_ticker = {}
+    if previous and not previous.get("is_sample"):
+        prev_by_ticker = {e.get("ticker"): e for e in previous.get("etfs", [])}
+    for e in etfs:
+        if not e.get("notional_ratio"):
+            old = prev_by_ticker.get(e["ticker"]) or {}
+            if old.get("notional_ratio"):
+                e["prev_notional_ratio"] = old["notional_ratio"]
+                e["prev_notional_date"] = previous.get("date")
     if excluded:
         print("시총 기준 제외:", ", ".join(
             f"{x['ticker']} {x['name']} {x['market_cap_eok']:,.0f}억" for x in excluded))
